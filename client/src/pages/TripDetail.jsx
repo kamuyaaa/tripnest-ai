@@ -19,7 +19,7 @@ export default function TripDetail() {
       <div className="trip-detail-header">
         <div>
           <h1>{trip.title}</h1>
-          <p>{trip.dateRange} · {trip.days} Days · {trip.people} People</p>
+          <p>{trip.dateRange} - {trip.days} Days - {trip.people} People</p>
         </div>
         <div className="detail-actions">
           <button className="secondary-button" type="button"><Share2 size={17} /> Share</button>
