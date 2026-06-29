@@ -1,0 +1,49 @@
+import { Briefcase, Calendar, MoreVertical, Plus, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import PageTitle from '../components/PageTitle.jsx';
+import { sampleTrips } from '../data/sampleTrips.js';
+
+const tabs = ['All Trips', 'Upcoming', 'Completed', 'Drafts', 'Cancelled'];
+
+export default function MyTrips() {
+  return (
+    <section>
+      <PageTitle
+        icon={Briefcase}
+        title="My Trips"
+        subtitle="Manage all your trips in one place."
+        actions={<Link className="primary-action" to="/trips/new"><Plus size={18} /> Create New Trip</Link>}
+      />
+
+      <div className="trips-list-panel">
+        <div className="tabs-row">
+          {tabs.map((tab, index) => <button className={index === 0 ? 'tab active' : 'tab'} type="button" key={tab}>{tab}</button>)}
+        </div>
+
+        <div className="trip-list">
+          {sampleTrips.map((trip) => (
+            <article className="trip-row" key={trip.id}>
+              <div className="trip-image-wrap">
+                <img src={trip.image} alt={`${trip.title} destination`} />
+                <span className={`status-pill ${trip.status.toLowerCase()}`}>{trip.status}</span>
+              </div>
+              <div className="trip-row-copy">
+                <h2>{trip.title} <span>{trip.flag}</span></h2>
+                <p>{trip.description}</p>
+                <div className="avatar-stack"><span /> <span /> <em>+{Math.max(trip.people - 1, 1)}</em></div>
+              </div>
+              <div className="trip-row-meta">
+                <span><Calendar size={18} /> {trip.dateRange}</span>
+                <span><Users size={18} /> {trip.people} People</span>
+                <span><Briefcase size={18} /> {trip.days} Days</span>
+              </div>
+              <Link className="outline-action" to={`/trips/${trip.id}`}>{trip.action}</Link>
+              <button className="ghost-icon" aria-label="More options" type="button"><MoreVertical size={22} /></button>
+            </article>
+          ))}
+        </div>
+        <div className="list-footer"><span>Showing 1 to 5 of 5 trips</span><span className="pager">‹ <strong>1</strong> ›</span></div>
+      </div>
+    </section>
+  );
+}
