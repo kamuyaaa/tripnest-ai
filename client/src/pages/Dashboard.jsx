@@ -43,7 +43,7 @@ export default function Dashboard() {
                 <div>
                   <h3>{trip.title}</h3>
                   <p>{trip.dateRange}</p>
-                  <span>{trip.days} Days · {trip.people} People</span>
+                  <span>{trip.days} Days - {trip.people} People</span>
                   <Link to={`/trips/${trip.id}`}>View Itinerary</Link>
                 </div>
               </article>
