@@ -1,61 +1,85 @@
-import { useEffect, useState } from 'react';
+import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus, Sparkles, WalletCards } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { destinationImages, sampleTrips } from '../data/sampleTrips.js';
+
+const stats = [
+  { label: 'Upcoming Trips', value: '2', detail: 'Trips planned', icon: Luggage, tone: 'teal' },
+  { label: 'Total Trips', value: '5', detail: 'Trips taken', icon: Plane, tone: 'blue' },
+  { label: 'Saved Places', value: '18', detail: 'Places bookmarked', icon: Bookmark, tone: 'purple' },
+  { label: 'Days Traveled', value: '32', detail: 'Total days', icon: CalendarDays, tone: 'orange' },
+];
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [trips, setTrips] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    async function loadTrips() {
-      try {
-        const response = await http.get('/trips');
-        setTrips(response.data.trips);
-      } catch (requestError) {
-        setError(requestError.response?.data?.message || 'Could not load trips');
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadTrips();
-  }, []);
+  const upcomingTrips = sampleTrips.slice(0, 2);
+  const recentTrips = sampleTrips.slice(2);
 
   return (
-    <section className="page-panel">
-      <div className="page-header">
+    <section>
+      <div className="dashboard-welcome">
         <div>
-          <p className="eyebrow">Dashboard</p>
-          <h1>Hello, {user.fullName}</h1>
+          <h1>Welcome back, {user?.fullName?.split(' ')[0] || 'John'}!</h1>
+          <p>Ready for your next adventure?</p>
         </div>
-        <Link className="button-link" to="/trips/new">Create trip</Link>
       </div>
 
-      {loading && <p className="status-text">Loading trips...</p>}
-      {error && <p className="error-text">{error}</p>}
-
-      {!loading && trips.length === 0 && (
-        <div className="empty-state">
-          <h2>No trips yet</h2>
-          <p>Create your first trip to start planning with TripNest AI.</p>
-        </div>
-      )}
-
-      <div className="trip-grid">
-        {trips.map((trip) => (
-          <article className="trip-card" key={trip._id}>
-            <h2>{trip.tripName}</h2>
-            <p>{trip.destination}</p>
-            <dl>
-              <div><dt>Budget</dt><dd>{trip.budget}</dd></div>
-              <div><dt>Group size</dt><dd>{trip.groupSize}</dd></div>
-              <div><dt>Invite code</dt><dd>{trip.inviteCode}</dd></div>
-            </dl>
+      <div className="stats-grid">
+        {stats.map(({ label, value, detail, icon: Icon, tone }) => (
+          <article className={`stat-card ${tone}`} key={label}>
+            <div><p>{label}</p><strong>{value}</strong><span>{detail}</span></div>
+            <Icon size={34} />
           </article>
         ))}
+      </div>
+
+      <div className="dashboard-grid">
+        <div className="main-column">
+          <div className="section-heading"><h2>Upcoming Trips</h2><Link to="/trips">View all</Link></div>
+          <div className="upcoming-grid">
+            {upcomingTrips.map((trip) => (
+              <article className="destination-card" key={trip.id}>
+                <img src={trip.image} alt={trip.title} />
+                <div>
+                  <h3>{trip.title}</h3>
+                  <p>{trip.dateRange}</p>
+                  <span>{trip.days} Days · {trip.people} People</span>
+                  <Link to={`/trips/${trip.id}`}>View Itinerary</Link>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="section-heading"><h2>Recent Trips</h2><Link to="/trips">View all</Link></div>
+          <div className="recent-grid">
+            {recentTrips.map((trip) => (
+              <article className="mini-trip" key={trip.id}>
+                <img src={trip.image} alt={trip.title} />
+                <h3>{trip.title}</h3>
+                <p>{trip.dateRange}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <aside className="right-column">
+          <article className="recommendation-card">
+            <h2><Sparkles size={20} /> AI Recommendation</h2>
+            <div className="recommendation-image" style={{ backgroundImage: `url(${destinationImages.switzerland})` }}>
+              <h3>Switzerland</h3>
+              <p>Perfect for you based on your interests!</p>
+              <button type="button">Explore Now</button>
+            </div>
+          </article>
+
+          <article className="quick-actions-card">
+            <h2>Quick Actions</h2>
+            <Link to="/trips/new"><Plus size={24} /> Create New Trip</Link>
+            <Link to="/planner"><Sparkles size={24} /> AI Itinerary Planner</Link>
+            <Link to="/destinations"><Plane size={24} /> Explore Destinations</Link>
+            <Link to="/budget"><WalletCards size={24} /> Budget Calculator</Link>
+          </article>
+        </aside>
       </div>
     </section>
   );
