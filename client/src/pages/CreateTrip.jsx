@@ -1,21 +1,28 @@
-import { useState } from 'react';
+import { Briefcase, Calendar, Camera, Eye, Globe2, Lightbulb, MapPin, Star, Users, WalletCards } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import PageTitle from '../components/PageTitle.jsx';
 import http from '../api/http.js';
+import { destinationImages } from '../data/sampleTrips.js';
 
 export default function CreateTrip() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    tripName: '',
-    destination: '',
-    startDate: '',
-    endDate: '',
-    budget: '',
-    groupSize: '',
+    tripName: '', destination: '', country: '', startDate: '', endDate: '', budget: '', groupSize: '1', travelerType: 'Friends', travelStyle: '', interests: '', aiEnabled: true,
   });
   const [error, setError] = useState('');
 
+  const duration = useMemo(() => {
+    if (!formData.startDate || !formData.endDate) return '-';
+    const start = new Date(formData.startDate);
+    const end = new Date(formData.endDate);
+    const days = Math.max(1, Math.round((end - start) / 86400000) + 1);
+    return `${days} Days`;
+  }, [formData.startDate, formData.endDate]);
+
   function updateField(event) {
-    setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
+    const { name, value, type, checked } = event.target;
+    setFormData((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
   }
 
   async function handleSubmit(event) {
@@ -24,52 +31,61 @@ export default function CreateTrip() {
 
     try {
       await http.post('/trips', {
-        ...formData,
-        budget: Number(formData.budget),
-        groupSize: Number(formData.groupSize),
+        tripName: formData.tripName,
+        destination: formData.destination,
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        budget: Number(formData.budget || 0),
+        groupSize: Number(formData.groupSize || 1),
       });
-      navigate('/dashboard');
+      navigate('/trips');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not create trip');
     }
   }
 
   return (
-    <section className="page-panel narrow-panel">
-      <p className="eyebrow">New trip</p>
-      <h1>Create a trip</h1>
-      <form className="stacked-form" onSubmit={handleSubmit}>
-        <label>
-          Trip name
-          <input name="tripName" value={formData.tripName} onChange={updateField} required />
-        </label>
-        <label>
-          Destination
-          <input name="destination" value={formData.destination} onChange={updateField} required />
-        </label>
-        <div className="form-row">
-          <label>
-            Start date
-            <input name="startDate" type="date" value={formData.startDate} onChange={updateField} required />
-          </label>
-          <label>
-            End date
-            <input name="endDate" type="date" value={formData.endDate} onChange={updateField} required />
-          </label>
-        </div>
-        <div className="form-row">
-          <label>
-            Budget
-            <input name="budget" type="number" min="0" value={formData.budget} onChange={updateField} required />
-          </label>
-          <label>
-            Group size
-            <input name="groupSize" type="number" min="1" value={formData.groupSize} onChange={updateField} required />
-          </label>
-        </div>
-        {error && <p className="error-text">{error}</p>}
-        <button type="submit">Save trip</button>
-      </form>
+    <section>
+      <PageTitle title="Create New Trip" subtitle="Let's start planning your next adventure." />
+      <div className="create-trip-grid">
+        <form className="builder-card" onSubmit={handleSubmit}>
+          <FormSection number="1" title="Basic Information" />
+          <label>Trip Title<input name="tripName" placeholder="e.g. Summer Vacation in Bali" value={formData.tripName} onChange={updateField} required /></label>
+          <div className="form-row"><label>Destination<input name="destination" placeholder="Where are you going?" value={formData.destination} onChange={updateField} required /></label><label>Country<input name="country" placeholder="Select country" value={formData.country} onChange={updateField} /></label></div>
+          <FormSection number="2" title="Travel Dates" />
+          <div className="form-row"><label>Start Date<input name="startDate" type="date" value={formData.startDate} onChange={updateField} required /></label><label>End Date<input name="endDate" type="date" value={formData.endDate} onChange={updateField} required /></label></div>
+          <FormSection number="3" title="Travelers" />
+          <div className="form-row"><label>Number of Travelers<input name="groupSize" type="number" min="1" value={formData.groupSize} onChange={updateField} required /></label><label>Traveler Type<select name="travelerType" value={formData.travelerType} onChange={updateField}><option>Friends</option><option>Family</option><option>Solo</option><option>Couple</option></select></label></div>
+          <FormSection number="4" title="Preferences" optional />
+          <div className="form-row three"><label>Travel Style<select name="travelStyle" value={formData.travelStyle} onChange={updateField}><option value="">Select style</option><option>Leisure</option><option>Adventure</option><option>Culture</option></select></label><label>Budget Range<input name="budget" type="number" min="0" placeholder="Select budget" value={formData.budget} onChange={updateField} /></label><label>Interests<input name="interests" placeholder="Select interests" value={formData.interests} onChange={updateField} /></label></div>
+          <label className="check-row"><input name="aiEnabled" type="checkbox" checked={formData.aiEnabled} onChange={updateField} /> I want AI recommendations for this trip</label>
+          {error && <p className="error-text">{error}</p>}
+          <div className="form-actions"><button className="secondary-button" type="button" onClick={() => navigate('/trips')}>Cancel</button><button type="submit">Create Trip</button></div>
+        </form>
+
+        <aside className="preview-card">
+          <h2><Eye size={20} /> Trip Preview</h2>
+          <div className="preview-image"><img src={destinationImages.switzerland} alt="Trip preview" /><button type="button" aria-label="Change image"><Camera size={20} /></button></div>
+          <h3>{formData.tripName || 'Your adventure awaits!'}</h3>
+          <p>{formData.destination ? 'Review your trip summary before creating the plan.' : 'Fill in the details to see your trip summary here.'}</p>
+          <SummaryRow icon={MapPin} label="Destination" value={formData.destination || '-'} />
+          <SummaryRow icon={Calendar} label="Travel Dates" value={formData.startDate && formData.endDate ? `${formData.startDate} to ${formData.endDate}` : '-'} />
+          <SummaryRow icon={Globe2} label="Duration" value={duration} />
+          <SummaryRow icon={Users} label="Travelers" value={formData.groupSize ? `${formData.groupSize} People` : '-'} />
+          <SummaryRow icon={WalletCards} label="Budget Range" value={formData.budget ? `${formData.budget}` : '-'} />
+          <SummaryRow icon={Briefcase} label="Travel Style" value={formData.travelStyle || '-'} />
+          <SummaryRow icon={Star} label="Interests" value={formData.interests || '-'} />
+          <div className="tip-box"><Lightbulb size={22} /> Tip: The more details you provide, the better your AI-powered itinerary will be!</div>
+        </aside>
+      </div>
     </section>
   );
+}
+
+function FormSection({ number, title, optional }) {
+  return <div className="form-section-title"><span>{number}</span><h2>{title} {optional && <em>(Optional)</em>}</h2></div>;
+}
+
+function SummaryRow({ icon: Icon, label, value }) {
+  return <div className="summary-row"><Icon size={18} /><span>{label}</span><strong>{value}</strong></div>;
 }
