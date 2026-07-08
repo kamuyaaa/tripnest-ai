@@ -24,7 +24,7 @@ const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'My Trips', path: '/trips', icon: Briefcase },
   { label: 'Create Trip', path: '/trips/new', icon: PlusCircle },
-  { label: 'AI Itinerary Planner', path: '/planner', icon: Sparkles },
+  { label: 'AI Recommendations', path: '/recommendations', icon: Sparkles },
   { label: 'Destinations', path: '/destinations', icon: MapPin },
   { label: 'Bookmarks', path: '/bookmarks', icon: Bookmark },
   { label: 'Travel Guide', path: '/guide', icon: BookOpen },
@@ -53,8 +53,8 @@ export default function AppLayout() {
         </nav>
 
         <div className="sidebar-lower">
-          <NavLink to="/profile" className="sidebar-link"><User size={20} /><span>Profile</span></NavLink>
-          <NavLink to="/settings" className="sidebar-link"><Settings size={20} /><span>Settings</span></NavLink>
+          <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><User size={20} /><span>Profile</span></NavLink>
+          <NavLink to="/settings" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><Settings size={20} /><span>Settings</span></NavLink>
         </div>
 
         <div className="premium-card">

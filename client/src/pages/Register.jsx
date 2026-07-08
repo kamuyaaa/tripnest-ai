@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Globe2, Lock, Mail, Plane, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
-  const [formData, setFormData] = useState({ fullName: '', email: '', password: '' });
+  const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', country: '' });
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   function updateField(event) {
     setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -16,34 +18,60 @@ export default function Register() {
     event.preventDefault();
     setError('');
 
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
     try {
-      await register(formData);
-      navigate('/dashboard');
+      await register({
+        fullName: formData.fullName,
+        email: formData.email,
+        password: formData.password,
+        country: formData.country,
+      });
+      navigate('/verify-email', { state: { email: formData.email } });
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Registration failed');
     }
   }
 
   return (
-    <section className="auth-panel">
-      <h1>Create your account</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Full name
-          <input name="fullName" value={formData.fullName} onChange={updateField} required />
-        </label>
-        <label>
-          Email
-          <input name="email" type="email" value={formData.email} onChange={updateField} required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" value={formData.password} onChange={updateField} required />
-        </label>
-        {error && <p className="error-text">{error}</p>}
-        <button type="submit">Register</button>
-      </form>
-      <p>Already have an account? <Link to="/login">Login</Link></p>
+    <section className="auth-split">
+      <aside className="auth-visual">
+        <div className="auth-brand"><span className="logo-mark"><Plane size={22} /></span><span>TripNest <strong>AI</strong></span></div>
+        <div className="auth-copy">
+          <h1>Travel Smarter, Explore Better</h1>
+          <p>Create your account and let TripNest AI plan your perfect journey.</p>
+        </div>
+        <div className="auth-feature-strip">
+          <span><Sparkles size={20} /> AI-Powered Itineraries</span>
+          <span><ShieldCheck size={20} /> Smart Budget Planning</span>
+          <span><Globe2 size={20} /> Explore Worldwide</span>
+        </div>
+      </aside>
+
+      <div className="auth-card-wrap">
+        <form className="auth-card" onSubmit={handleSubmit}>
+          <h2>Create Your Account</h2>
+          <p>Join TripNest AI and start your journey today.</p>
+          <label className="input-icon"><User size={20} /><input name="fullName" placeholder="Full Name" value={formData.fullName} onChange={updateField} required /></label>
+          <label className="input-icon"><Mail size={20} /><input name="email" type="email" placeholder="Email Address" value={formData.email} onChange={updateField} required /></label>
+          <label className="input-icon">
+            <Lock size={20} />
+            <input name="password" type={showPassword ? 'text' : 'password'} placeholder="Password" value={formData.password} onChange={updateField} required minLength="6" />
+            <button type="button" aria-label="Toggle password visibility" onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+          </label>
+          <label className="input-icon"><Lock size={20} /><input name="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder="Confirm Password" value={formData.confirmPassword} onChange={updateField} required /></label>
+          <label className="input-icon"><Globe2 size={20} /><select name="country" value={formData.country} onChange={updateField} required><option value="">Country</option><option>Kenya</option><option>Malaysia</option><option>United States</option><option>United Kingdom</option><option>Canada</option></select></label>
+          <label className="check-row"><input type="checkbox" required /> I agree to the Terms & Conditions and Privacy Policy</label>
+          {error && <p className="error-text">{error}</p>}
+          <button type="submit">Create Account</button>
+          <div className="auth-divider"><span>OR</span></div>
+          <button className="google-button" type="button">G Continue with Google</button>
+          <p className="auth-switch">Already have an account? <Link to="/login">Sign In</Link></p>
+        </form>
+      </div>
     </section>
   );
 }

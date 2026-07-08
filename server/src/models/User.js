@@ -27,6 +27,45 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    country: {
+      type: String,
+      default: '',
+    },
+    dateOfBirth: {
+      type: String,
+      default: '',
+    },
+    nationality: {
+      type: String,
+      default: '',
+    },
+    gender: {
+      type: String,
+      default: '',
+    },
+    homeTown: {
+      type: String,
+      default: '',
+    },
+    language: {
+      type: String,
+      default: '',
+    },
+    bio: {
+      type: String,
+      default: '',
+    },
+    preferences: {
+      theme: { type: String, default: 'light' },
+      currency: { type: String, default: 'USD' },
+      timeZone: { type: String, default: 'Africa/Nairobi' },
+      notifications: {
+        tripReminders: { type: Boolean, default: true },
+        bookingConfirmations: { type: Boolean, default: true },
+        priceAlerts: { type: Boolean, default: true },
+        marketingOffers: { type: Boolean, default: false },
+      },
+    },
     accountStatus: {
       type: String,
       enum: ['active', 'disabled'],

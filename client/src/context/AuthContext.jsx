@@ -41,13 +41,24 @@ export function AuthProvider({ children }) {
     setUser(response.data.user);
   }
 
+  async function updateProfile(formData) {
+    const response = await http.patch('/auth/me', formData);
+    setUser(response.data.user);
+    return response.data.user;
+  }
+
+  async function changePassword(formData) {
+    const response = await http.patch('/auth/password', formData);
+    return response.data;
+  }
+
   function logout() {
     localStorage.removeItem('tripnest_token');
     setUser(null);
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, login, logout }),
+    () => ({ user, loading, register, login, updateProfile, changePassword, logout }),
     [user, loading]
   );
 

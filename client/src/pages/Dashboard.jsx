@@ -75,7 +75,7 @@ export default function Dashboard() {
           <article className="quick-actions-card">
             <h2>Quick Actions</h2>
             <Link to="/trips/new"><Plus size={24} /> Create New Trip</Link>
-            <Link to="/planner"><Sparkles size={24} /> AI Itinerary Planner</Link>
+            <Link to="/recommendations"><Sparkles size={24} /> AI Recommendations</Link>
             <Link to="/destinations"><Plane size={24} /> Explore Destinations</Link>
             <Link to="/budget"><WalletCards size={24} /> Budget Calculator</Link>
           </article>
