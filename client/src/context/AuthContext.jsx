@@ -29,6 +29,11 @@ export function AuthProvider({ children }) {
     loadUser();
   }, []);
 
+  useEffect(() => {
+    const theme = user?.preferences?.theme || 'light';
+    document.documentElement.dataset.theme = theme;
+  }, [user?.preferences?.theme]);
+
   async function register(formData) {
     const response = await http.post('/auth/register', formData);
     localStorage.setItem('tripnest_token', response.data.token);
@@ -37,6 +42,12 @@ export function AuthProvider({ children }) {
 
   async function login(formData) {
     const response = await http.post('/auth/login', formData);
+    localStorage.setItem('tripnest_token', response.data.token);
+    setUser(response.data.user);
+  }
+
+  async function loginWithGoogle(credential) {
+    const response = await http.post('/auth/google', { credential });
     localStorage.setItem('tripnest_token', response.data.token);
     setUser(response.data.user);
   }
@@ -52,13 +63,19 @@ export function AuthProvider({ children }) {
     return response.data;
   }
 
+  async function updatePreferences(preferences) {
+    const response = await http.patch('/auth/me', { preferences });
+    setUser(response.data.user);
+    return response.data.user;
+  }
+
   function logout() {
     localStorage.removeItem('tripnest_token');
     setUser(null);
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, login, updateProfile, changePassword, logout }),
+    () => ({ user, loading, register, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, logout }),
     [user, loading]
   );
 

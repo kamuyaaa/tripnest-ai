@@ -17,7 +17,19 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
+      required: function passwordRequired() {
+        return this.authProvider === 'email';
+      },
+    },
+    authProvider: {
+      type: String,
+      enum: ['email', 'google'],
+      default: 'email',
+    },
+    googleId: {
+      type: String,
+      default: '',
+      index: true,
     },
     profilePicture: {
       type: String,
@@ -49,7 +61,7 @@ const userSchema = new mongoose.Schema(
     },
     language: {
       type: String,
-      default: '',
+      default: 'English',
     },
     bio: {
       type: String,
@@ -57,7 +69,8 @@ const userSchema = new mongoose.Schema(
     },
     preferences: {
       theme: { type: String, default: 'light' },
-      currency: { type: String, default: 'USD' },
+      language: { type: String, default: 'English' },
+      currency: { type: String, default: 'KES' },
       timeZone: { type: String, default: 'Africa/Nairobi' },
       notifications: {
         tripReminders: { type: Boolean, default: true },

@@ -6,12 +6,23 @@
   text-rendering: optimizeLegibility;
 }
 
+:root[data-theme="dark"] {
+  color: #e8eef8;
+  background: #101827;
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: #f5f8fc;
+}
+
+:root[data-theme="dark"] body {
+  background: #101827;
+  color: #e8eef8;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -153,8 +164,12 @@ label {
 .search-box input { border: 0; box-shadow: none; padding: 0; }
 .icon-button, .ghost-icon { background: transparent; border: 0; color: #263550; padding: 0.35rem; position: relative; }
 .notify-dot { background: #0ea5a3; border: 2px solid #fff; border-radius: 999px; height: 10px; position: absolute; right: 4px; top: 2px; width: 10px; }
-.profile-chip { align-items: center; display: flex; gap: 0.75rem; font-weight: 750; }
+.profile-menu { position: relative; }
+.profile-chip { align-items: center; background: transparent; border: 0; color: #263550; display: flex; gap: 0.75rem; font-weight: 750; padding: 0.2rem; }
 .profile-chip img { border-radius: 50%; height: 42px; width: 42px; object-fit: cover; }
+.profile-dropdown { background: #fff; border: 1px solid #dce4ef; border-radius: 8px; box-shadow: 0 18px 42px rgba(17, 27, 52, 0.14); display: grid; min-width: 190px; padding: 0.45rem; position: absolute; right: 0; top: calc(100% + 0.6rem); z-index: 20; }
+.profile-dropdown a, .profile-dropdown button { align-items: center; background: transparent; border: 0; border-radius: 8px; color: #263550; display: flex; gap: 0.65rem; font-weight: 750; padding: 0.75rem; text-align: left; width: 100%; }
+.profile-dropdown a:hover, .profile-dropdown button:hover { background: #e9faf8; color: #008e8c; }
 .workspace-content { padding: 1.7rem 2rem 2.2rem; }
 
 .screen-title, .trip-detail-header { align-items: center; display: flex; justify-content: space-between; margin-bottom: 1.8rem; }
@@ -360,6 +375,77 @@ label {
 .toggle-row { align-items: center; display: flex; flex-direction: row; justify-content: space-between; text-transform: capitalize; }
 .toggle-row input { accent-color: #0ea5a3; width: auto; }
 .danger-card button { background: #fff; border: 1px solid #ef4444; border-radius: 8px; color: #ef4444; font-weight: 850; padding: 0.75rem 1rem; }
+.danger-card .logout-danger { align-items: center; border-color: #d9e2ee; color: #263550; display: inline-flex; gap: 0.5rem; margin-bottom: 0.7rem; margin-right: 0.6rem; }
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .search-box,
+:root[data-theme="dark"] .mini-search,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .stats-grid,
+:root[data-theme="dark"] .destination-card,
+:root[data-theme="dark"] .recommendation-card,
+:root[data-theme="dark"] .quick-actions-card,
+:root[data-theme="dark"] .trips-list-panel,
+:root[data-theme="dark"] .builder-card,
+:root[data-theme="dark"] .preview-card,
+:root[data-theme="dark"] .trip-detail-main,
+:root[data-theme="dark"] .side-card,
+:root[data-theme="dark"] .settings-list,
+:root[data-theme="dark"] .recent-grid,
+:root[data-theme="dark"] .profile-dropdown {
+  background: #172235;
+  border-color: #28364d;
+  color: #e8eef8;
+}
+
+:root[data-theme="dark"] label,
+:root[data-theme="dark"] .profile-chip,
+:root[data-theme="dark"] .sidebar-link,
+:root[data-theme="dark"] .quick-actions-card a,
+:root[data-theme="dark"] .summary-row strong,
+:root[data-theme="dark"] .route-row span,
+:root[data-theme="dark"] .profile-dropdown a,
+:root[data-theme="dark"] .profile-dropdown button {
+  color: #e8eef8;
+}
+
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] .screen-title p,
+:root[data-theme="dark"] .dashboard-welcome p,
+:root[data-theme="dark"] .trip-detail-header p,
+:root[data-theme="dark"] .settings-row p,
+:root[data-theme="dark"] .trip-row-copy p,
+:root[data-theme="dark"] .trip-row-meta span,
+:root[data-theme="dark"] .destination-card p,
+:root[data-theme="dark"] .mini-trip p,
+:root[data-theme="dark"] .summary-row span {
+  color: #a9b6ca;
+}
+
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .sidebar-lower,
+:root[data-theme="dark"] .settings-row,
+:root[data-theme="dark"] .tabs-row,
+:root[data-theme="dark"] .trip-row,
+:root[data-theme="dark"] .trip-row-meta,
+:root[data-theme="dark"] .list-footer {
+  border-color: #28364d;
+}
+
+:root[data-theme="dark"] .workspace,
+:root[data-theme="dark"] .dashboard-shell {
+  background: #101827;
+}
+
+:root[data-theme="dark"] .secondary-button,
+:root[data-theme="dark"] .outline-action,
+:root[data-theme="dark"] .danger-card button,
+:root[data-theme="dark"] .danger-card .logout-danger {
+  background: #172235;
+}
 
 .budget-grid { grid-template-columns: minmax(0, 1fr) 360px; }
 .budget-row { align-items: center; display: grid; gap: 1rem; grid-template-columns: 130px minmax(0, 1fr) 80px; padding: 0.8rem 0; }

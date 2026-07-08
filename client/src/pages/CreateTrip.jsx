@@ -9,6 +9,7 @@ export default function CreateTrip() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     tripName: '', destination: '', country: '', startDate: '', endDate: '', budget: '', groupSize: '1', travelerType: 'Friends', travelStyle: '', interests: '', aiEnabled: true,
+    imageUrl: '', latitude: '', longitude: '',
   });
   const [error, setError] = useState('');
 
@@ -33,14 +34,41 @@ export default function CreateTrip() {
       await http.post('/trips', {
         tripName: formData.tripName,
         destination: formData.destination,
+        country: formData.country,
         startDate: formData.startDate,
         endDate: formData.endDate,
         budget: Number(formData.budget || 0),
         groupSize: Number(formData.groupSize || 1),
+        location: {
+          name: `${formData.destination}${formData.country ? `, ${formData.country}` : ''}`,
+          latitude: formData.latitude ? Number(formData.latitude) : null,
+          longitude: formData.longitude ? Number(formData.longitude) : null,
+        },
+        coverImage: {
+          url: formData.imageUrl,
+          alt: `${formData.destination} travel photo`,
+          source: formData.imageUrl ? 'manual' : 'unsplash-source',
+          sourceId: formData.destination,
+          metadata: {},
+        },
       });
       navigate('/trips');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not create trip');
+    }
+  }
+
+  async function suggestMedia() {
+    if (!formData.destination) {
+      setError('Add a destination before finding a photo.');
+      return;
+    }
+
+    try {
+      const response = await http.get('/trips/media/search', { params: { query: `${formData.destination} ${formData.country}`.trim() } });
+      setFormData((current) => ({ ...current, imageUrl: response.data.image.url }));
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not find a trip photo');
     }
   }
 
@@ -58,6 +86,9 @@ export default function CreateTrip() {
           <div className="form-row"><label>Number of Travelers<input name="groupSize" type="number" min="1" value={formData.groupSize} onChange={updateField} required /></label><label>Traveler Type<select name="travelerType" value={formData.travelerType} onChange={updateField}><option>Friends</option><option>Family</option><option>Solo</option><option>Couple</option></select></label></div>
           <FormSection number="4" title="Preferences" optional />
           <div className="form-row three"><label>Travel Style<select name="travelStyle" value={formData.travelStyle} onChange={updateField}><option value="">Select style</option><option>Leisure</option><option>Adventure</option><option>Culture</option></select></label><label>Budget Range<input name="budget" type="number" min="0" placeholder="Select budget" value={formData.budget} onChange={updateField} /></label><label>Interests<input name="interests" placeholder="Select interests" value={formData.interests} onChange={updateField} /></label></div>
+          <FormSection number="5" title="Photo & Location" optional />
+          <div className="form-row"><label>Trip Photo URL<input name="imageUrl" placeholder="https://..." value={formData.imageUrl} onChange={updateField} /></label><label>Location API Result<button className="secondary-button" type="button" onClick={suggestMedia}>Find Photo Metadata</button></label></div>
+          <div className="form-row"><label>Latitude<input name="latitude" type="number" step="any" value={formData.latitude} onChange={updateField} placeholder="-1.286389" /></label><label>Longitude<input name="longitude" type="number" step="any" value={formData.longitude} onChange={updateField} placeholder="36.817223" /></label></div>
           <label className="check-row"><input name="aiEnabled" type="checkbox" checked={formData.aiEnabled} onChange={updateField} /> I want AI recommendations for this trip</label>
           {error && <p className="error-text">{error}</p>}
           <div className="form-actions"><button className="secondary-button" type="button" onClick={() => navigate('/trips')}>Cancel</button><button type="submit">Create Trip</button></div>
@@ -65,7 +96,7 @@ export default function CreateTrip() {
 
         <aside className="preview-card">
           <h2><Eye size={20} /> Trip Preview</h2>
-          <div className="preview-image"><img src={destinationImages.switzerland} alt="Trip preview" /><button type="button" aria-label="Change image"><Camera size={20} /></button></div>
+          <div className="preview-image"><img src={formData.imageUrl || destinationImages.switzerland} alt="Trip preview" /><button type="button" aria-label="Change image" onClick={suggestMedia}><Camera size={20} /></button></div>
           <h3>{formData.tripName || 'Your adventure awaits!'}</h3>
           <p>{formData.destination ? 'Review your trip summary before creating the plan.' : 'Fill in the details to see your trip summary here.'}</p>
           <SummaryRow icon={MapPin} label="Destination" value={formData.destination || '-'} />

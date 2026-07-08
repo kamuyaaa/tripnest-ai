@@ -19,7 +19,8 @@ export default function Profile() {
       gender: user?.gender || '',
       bio: user?.bio || 'Travel enthusiast, adventure seeker, and photography lover.',
       homeTown: user?.homeTown || '',
-      language: user?.language || 'English',
+      language: user?.language || user?.preferences?.language || 'English',
+      profilePicture: user?.profilePicture || '',
     });
   }, [user]);
 
@@ -32,6 +33,13 @@ export default function Profile() {
     setStatus('');
     await updateProfile(formData);
     setStatus('Profile updated successfully');
+  }
+
+  function handlePhotoChange() {
+    const nextPhoto = window.prompt('Paste a JPG, PNG, or WEBP image URL', formData.profilePicture || user?.profilePicture || '');
+    if (nextPhoto !== null) {
+      setFormData((current) => ({ ...current, profilePicture: nextPhoto.trim() }));
+    }
   }
 
   return (
@@ -55,8 +63,8 @@ export default function Profile() {
             <h2>Personal Information</h2>
             <div className="profile-info-grid">
               <div className="avatar-editor">
-                <img src={user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80'} alt="Profile" />
-                <button className="secondary-button" type="button"><Camera size={16} /> Change Photo</button>
+                <img src={formData.profilePicture || user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80'} alt="Profile" />
+                <button className="secondary-button" type="button" onClick={handlePhotoChange}><Camera size={16} /> Change Photo</button>
                 <small>JPG, PNG or WEBP. Max size 2MB.</small>
               </div>
               <div className="form-row">
@@ -75,7 +83,8 @@ export default function Profile() {
             <label>Bio<textarea name="bio" value={formData.bio || ''} onChange={updateField} /></label>
             <div className="form-row">
               <label>Home Town / City<input name="homeTown" value={formData.homeTown || ''} onChange={updateField} placeholder="Nairobi, Kenya" /></label>
-              <label>Language<input name="language" value={formData.language || ''} onChange={updateField} /></label>
+              <label>Language<select name="language" value={formData.language || ''} onChange={updateField}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>German</option><option>Arabic</option></select></label>
+              <label>Profile Photo URL<input name="profilePicture" value={formData.profilePicture || ''} onChange={updateField} placeholder="https://..." /></label>
             </div>
             <div className="form-actions"><button type="submit"><Save size={18} /> Save Changes</button></div>
             {status && <p className="success-text">{status}</p>}

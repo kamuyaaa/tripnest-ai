@@ -16,8 +16,34 @@ function publicUser(user) {
     language: user.language,
     bio: user.bio,
     preferences: user.preferences,
+    authProvider: user.authProvider,
     accountStatus: user.accountStatus,
   };
+}
+
+async function verifyGoogleCredential(credential) {
+  const response = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ id_token: credential }),
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const profile = await response.json();
+  const expectedClientId = process.env.GOOGLE_CLIENT_ID;
+
+  if (expectedClientId && profile.aud !== expectedClientId) {
+    return null;
+  }
+
+  if (profile.email_verified !== true && profile.email_verified !== 'true') {
+    return null;
+  }
+
+  return profile;
 }
 
 export async function register(req, res, next) {
@@ -56,6 +82,50 @@ export async function login(req, res, next) {
     const user = await User.findOne({ email });
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    res.json({
+      user: publicUser(user),
+      token: generateToken(user._id),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function googleAuth(req, res, next) {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({ message: 'Google credential is required' });
+    }
+
+    const googleProfile = await verifyGoogleCredential(credential);
+
+    if (!googleProfile) {
+      return res.status(401).json({ message: 'Could not verify Google account' });
+    }
+
+    let user = await User.findOne({ email: googleProfile.email });
+
+    if (!user) {
+      user = await User.create({
+        fullName: googleProfile.name || googleProfile.email.split('@')[0],
+        email: googleProfile.email,
+        profilePicture: googleProfile.picture || '',
+        authProvider: 'google',
+        googleId: googleProfile.sub,
+      });
+    } else {
+      if (user.accountStatus !== 'active') {
+        return res.status(401).json({ message: 'Invalid or inactive user' });
+      }
+
+      user.authProvider = user.authProvider || 'google';
+      user.googleId = user.googleId || googleProfile.sub;
+      user.profilePicture = user.profilePicture || googleProfile.picture || '';
+      await user.save();
     }
 
     res.json({
@@ -122,7 +192,7 @@ export async function changePassword(req, res, next) {
       return res.status(400).json({ message: 'New password must be at least 6 characters' });
     }
 
-    if (!(await req.user.comparePassword(currentPassword))) {
+    if (!req.user.passwordHash || !(await req.user.comparePassword(currentPassword))) {
       return res.status(401).json({ message: 'Current password is incorrect' });
     }
 

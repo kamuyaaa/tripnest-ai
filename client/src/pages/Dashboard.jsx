@@ -1,7 +1,10 @@
 import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus, Sparkles, WalletCards } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { destinationImages, sampleTrips } from '../data/sampleTrips.js';
+import { normalizeTrip } from '../utils/tripView.js';
 
 const stats = [
   { label: 'Upcoming Trips', value: '2', detail: 'Trips planned', icon: Luggage, tone: 'teal' },
@@ -12,8 +15,29 @@ const stats = [
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const upcomingTrips = sampleTrips.slice(0, 2);
-  const recentTrips = sampleTrips.slice(2);
+  const [databaseTrips, setDatabaseTrips] = useState([]);
+
+  useEffect(() => {
+    async function loadTrips() {
+      const response = await http.get('/trips');
+      setDatabaseTrips(response.data.trips || []);
+    }
+
+    loadTrips().catch(() => setDatabaseTrips([]));
+  }, []);
+
+  const trips = useMemo(
+    () => (databaseTrips.length ? databaseTrips.map(normalizeTrip) : sampleTrips),
+    [databaseTrips]
+  );
+  const upcomingTrips = trips.filter((trip) => trip.status !== 'Completed' && trip.status !== 'Cancelled').slice(0, 2);
+  const recentTrips = trips.slice(2, 5);
+  const dashboardStats = [
+    { ...stats[0], value: String(upcomingTrips.length) },
+    { ...stats[1], value: String(trips.length) },
+    stats[2],
+    { ...stats[3], value: String(trips.reduce((total, trip) => total + (trip.days || 0), 0)) },
+  ];
 
   return (
     <section>
@@ -25,7 +49,7 @@ export default function Dashboard() {
       </div>
 
       <div className="stats-grid">
-        {stats.map(({ label, value, detail, icon: Icon, tone }) => (
+        {dashboardStats.map(({ label, value, detail, icon: Icon, tone }) => (
           <article className={`stat-card ${tone}`} key={label}>
             <div><p>{label}</p><strong>{value}</strong><span>{detail}</span></div>
             <Icon size={34} />

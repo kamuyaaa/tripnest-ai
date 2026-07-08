@@ -1,11 +1,37 @@
 import { Briefcase, Calendar, MoreVertical, Plus, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import http from '../api/http.js';
 import PageTitle from '../components/PageTitle.jsx';
 import { sampleTrips } from '../data/sampleTrips.js';
+import { normalizeTrip } from '../utils/tripView.js';
 
 const tabs = ['All Trips', 'Upcoming', 'Completed', 'Drafts', 'Cancelled'];
 
 export default function MyTrips() {
+  const [databaseTrips, setDatabaseTrips] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadTrips() {
+      try {
+        const response = await http.get('/trips');
+        setDatabaseTrips(response.data.trips || []);
+      } catch (_error) {
+        setDatabaseTrips([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadTrips();
+  }, []);
+
+  const trips = useMemo(
+    () => (databaseTrips.length ? databaseTrips.map(normalizeTrip) : sampleTrips),
+    [databaseTrips]
+  );
+
   return (
     <section>
       <PageTitle
@@ -21,7 +47,8 @@ export default function MyTrips() {
         </div>
 
         <div className="trip-list">
-          {sampleTrips.map((trip) => (
+          {loading && <p className="status-text">Loading your trips...</p>}
+          {!loading && trips.map((trip) => (
             <article className="trip-row" key={trip.id}>
               <div className="trip-image-wrap">
                 <img src={trip.image} alt={`${trip.title} destination`} />
@@ -42,7 +69,7 @@ export default function MyTrips() {
             </article>
           ))}
         </div>
-        <div className="list-footer"><span>Showing 1 to 5 of 5 trips</span><span className="pager">‹ <strong>1</strong> ›</span></div>
+        <div className="list-footer"><span>Showing {trips.length ? `1 to ${trips.length} of ${trips.length}` : '0'} trips</span><span className="pager">‹ <strong>1</strong> ›</span></div>
       </div>
     </section>
   );

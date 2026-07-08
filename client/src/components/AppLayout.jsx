@@ -14,10 +14,12 @@ import {
   Search,
   Settings,
   Sparkles,
+  LogOut,
   User,
   WalletCards,
 } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const navItems = [
@@ -32,7 +34,15 @@ const navItems = [
 ];
 
 export default function AppLayout() {
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profilePhoto = user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80';
+
+  function handleLogout() {
+    logout();
+    navigate('/login');
+  }
 
   return (
     <div className="dashboard-shell">
@@ -76,10 +86,19 @@ export default function AppLayout() {
             <Bell size={22} />
             <span className="notify-dot" />
           </button>
-          <div className="profile-chip">
-            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80" alt="Profile" />
-            <span>{user?.fullName || 'John Doe'}</span>
-            <ChevronDown size={17} />
+          <div className="profile-menu">
+            <button className="profile-chip" type="button" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
+              <img src={profilePhoto} alt="Profile" />
+              <span>{user?.fullName || 'John Doe'}</span>
+              <ChevronDown size={17} />
+            </button>
+            {profileOpen && (
+              <div className="profile-dropdown">
+                <Link to="/profile" onClick={() => setProfileOpen(false)}><User size={17} /> Profile</Link>
+                <Link to="/settings" onClick={() => setProfileOpen(false)}><Settings size={17} /> Settings</Link>
+                <button type="button" onClick={handleLogout}><LogOut size={17} /> Logout</button>
+              </div>
+            )}
           </div>
         </header>
 

@@ -1,6 +1,9 @@
 import { BookOpen, Briefcase, Calendar, Car, Download, FileText, Map, MapPin, MessageSquare, Plane, Share2, Star, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import http from '../api/http.js';
 import { itineraryDays, sampleTrips } from '../data/sampleTrips.js';
+import { normalizeTrip } from '../utils/tripView.js';
 
 const tabs = [
   { label: 'Itinerary', icon: Calendar },
@@ -12,7 +15,17 @@ const tabs = [
 
 export default function TripDetail() {
   const { tripId } = useParams();
-  const trip = sampleTrips.find((item) => item.id === tripId) || sampleTrips[0];
+  const [trip, setTrip] = useState(sampleTrips.find((item) => item.id === tripId) || sampleTrips[0]);
+
+  useEffect(() => {
+    async function loadTrip() {
+      if (!tripId || !/^[a-f\d]{24}$/i.test(tripId)) return;
+      const response = await http.get(`/trips/${tripId}`);
+      setTrip(normalizeTrip(response.data.trip));
+    }
+
+    loadTrip().catch(() => {});
+  }, [tripId]);
 
   return (
     <section>
@@ -81,10 +94,10 @@ export default function TripDetail() {
         <aside className="trip-detail-side">
           <article className="side-card">
             <h2>Trip Summary</h2>
-            <Summary icon={MapPin} label="Destination" value="Bali, Indonesia" />
+            <Summary icon={MapPin} label="Destination" value={`${trip.destination || trip.title}${trip.country ? `, ${trip.country}` : ''}`} />
             <Summary icon={Calendar} label="Travel Dates" value={trip.dateRange} />
-            <Summary icon={BookOpen} label="Duration" value="8 Days / 7 Nights" />
-            <Summary icon={Users} label="Travelers" value="2 People" />
+            <Summary icon={BookOpen} label="Duration" value={`${trip.days} Days`} />
+            <Summary icon={Users} label="Travelers" value={`${trip.people} People`} />
             <Summary icon={Star} label="Trip Style" value="Leisure, Culture, Nature" />
             <Link to="/trips">View Details</Link>
           </article>

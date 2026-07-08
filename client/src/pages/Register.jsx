@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Globe2, Lock, Mail, Plane, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Register() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', country: '' });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,6 +34,46 @@ export default function Register() {
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Registration failed');
     }
+  }
+
+  useEffect(() => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) return;
+
+    function initializeGoogle() {
+      window.google?.accounts.id.initialize({
+        client_id: clientId,
+        callback: async ({ credential }) => {
+          try {
+            await loginWithGoogle(credential);
+            navigate('/dashboard');
+          } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Google sign up failed');
+          }
+        },
+      });
+    }
+
+    if (window.google?.accounts?.id) {
+      initializeGoogle();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initializeGoogle;
+    document.body.appendChild(script);
+  }, [loginWithGoogle, navigate]);
+
+  function handleGoogleSignup() {
+    setError('');
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+      setError('Google sign up needs VITE_GOOGLE_CLIENT_ID in the client environment.');
+      return;
+    }
+    window.google?.accounts.id.prompt();
   }
 
   return (
@@ -68,7 +108,7 @@ export default function Register() {
           {error && <p className="error-text">{error}</p>}
           <button type="submit">Create Account</button>
           <div className="auth-divider"><span>OR</span></div>
-          <button className="google-button" type="button">G Continue with Google</button>
+          <button className="google-button" type="button" onClick={handleGoogleSignup}>G Continue with Google</button>
           <p className="auth-switch">Already have an account? <Link to="/login">Sign In</Link></p>
         </form>
       </div>

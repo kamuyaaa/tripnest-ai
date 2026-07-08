@@ -13,6 +13,29 @@ const tripSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    country: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    location: {
+      name: { type: String, default: '' },
+      placeId: { type: String, default: '' },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+    },
+    coverImage: {
+      url: { type: String, default: '' },
+      alt: { type: String, default: '' },
+      source: { type: String, default: '' },
+      sourceId: { type: String, default: '' },
+      photographer: { type: String, default: '' },
+      metadata: {
+        width: { type: Number, default: null },
+        height: { type: Number, default: null },
+        color: { type: String, default: '' },
+      },
+    },
     startDate: {
       type: Date,
       required: true,

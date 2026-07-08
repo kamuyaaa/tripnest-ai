@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, Plane } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
 
@@ -23,6 +23,46 @@ export default function Login() {
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Login failed');
     }
+  }
+
+  useEffect(() => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) return;
+
+    function initializeGoogle() {
+      window.google?.accounts.id.initialize({
+        client_id: clientId,
+        callback: async ({ credential }) => {
+          try {
+            await loginWithGoogle(credential);
+            navigate('/dashboard');
+          } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Google sign in failed');
+          }
+        },
+      });
+    }
+
+    if (window.google?.accounts?.id) {
+      initializeGoogle();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initializeGoogle;
+    document.body.appendChild(script);
+  }, [loginWithGoogle, navigate]);
+
+  function handleGoogleSignin() {
+    setError('');
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+      setError('Google sign in needs VITE_GOOGLE_CLIENT_ID in the client environment.');
+      return;
+    }
+    window.google?.accounts.id.prompt();
   }
 
   return (
@@ -43,6 +83,8 @@ export default function Login() {
         <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
         {error && <p className="error-text">{error}</p>}
         <button type="submit">Sign In</button>
+        <div className="auth-divider"><span>OR</span></div>
+        <button className="google-button" type="button" onClick={handleGoogleSignin}>G Continue with Google</button>
         <p className="auth-switch">New to TripNest AI? <Link to="/register">Create an account</Link></p>
       </form>
       </div>

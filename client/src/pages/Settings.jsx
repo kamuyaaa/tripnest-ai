@@ -1,24 +1,38 @@
-import { useState } from 'react';
-import { AlertTriangle, Bell, ChevronRight, Globe2, Lock, Mail, Palette, Save, Shield, Wallet, Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, Bell, ChevronRight, Globe2, Lock, LogOut, Mail, Palette, Save, Shield, Wallet, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const settingRows = [
-  { icon: Palette, title: 'Appearance', detail: 'Customize theme, colors, and display preferences.', control: 'Light Mode' },
+const staticSettingRows = [
   { icon: Bell, title: 'Notifications', detail: 'Manage your notification preferences.' },
-  { icon: Globe2, title: 'Language', detail: 'Choose your preferred language.', control: 'English' },
-  { icon: Wallet, title: 'Currency', detail: 'Select your default currency.', control: 'USD - US Dollar ($)' },
-  { icon: Clock, title: 'Time Zone', detail: 'Select your current time zone.', control: '(GMT+3:00) Nairobi' },
   { icon: Lock, title: 'Privacy', detail: 'Manage your privacy and data settings.' },
   { icon: Shield, title: 'Security', detail: 'Manage password and security preferences.' },
   { icon: Mail, title: 'Email Preferences', detail: 'Manage your email communication settings.' },
 ];
 
 export default function Settings() {
-  const { changePassword } = useAuth();
+  const navigate = useNavigate();
+  const { user, changePassword, updatePreferences, logout } = useAuth();
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [toggles, setToggles] = useState({ tripReminders: true, bookingConfirmations: true, priceAlerts: true, marketingOffers: false });
+  const [preferences, setPreferences] = useState({ theme: 'light', language: 'English', currency: 'KES', timeZone: 'Africa/Nairobi' });
+
+  useEffect(() => {
+    setPreferences({
+      theme: user?.preferences?.theme || 'light',
+      language: user?.preferences?.language || user?.language || 'English',
+      currency: user?.preferences?.currency || 'KES',
+      timeZone: user?.preferences?.timeZone || 'Africa/Nairobi',
+    });
+    setToggles({
+      tripReminders: user?.preferences?.notifications?.tripReminders ?? true,
+      bookingConfirmations: user?.preferences?.notifications?.bookingConfirmations ?? true,
+      priceAlerts: user?.preferences?.notifications?.priceAlerts ?? true,
+      marketingOffers: user?.preferences?.notifications?.marketingOffers ?? false,
+    });
+  }, [user]);
 
   function updatePassword(event) {
     setPasswords((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -43,6 +57,34 @@ export default function Settings() {
     }
   }
 
+  async function savePreference(nextPreferences) {
+    setPreferences(nextPreferences);
+    setStatus('');
+    setError('');
+    try {
+      await updatePreferences(nextPreferences);
+      setStatus('Settings updated successfully');
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not save settings');
+    }
+  }
+
+  function updatePreference(event) {
+    const nextPreferences = { ...preferences, [event.target.name]: event.target.value };
+    savePreference(nextPreferences);
+  }
+
+  function updateNotification(key) {
+    const nextToggles = { ...toggles, [key]: !toggles[key] };
+    setToggles(nextToggles);
+    savePreference({ ...preferences, notifications: nextToggles });
+  }
+
+  function handleLogout() {
+    logout();
+    navigate('/login');
+  }
+
   return (
     <section>
       <div className="screen-title">
@@ -51,11 +93,31 @@ export default function Settings() {
 
       <div className="settings-grid">
         <div className="settings-list">
-          {settingRows.map(({ icon: Icon, title, detail, control }) => (
+          <article className="settings-row">
+            <Palette size={24} />
+            <div><h2>Appearance</h2><p>Customize theme, colors, and display preferences.</p></div>
+            <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option></select>
+          </article>
+          <article className="settings-row">
+            <Globe2 size={24} />
+            <div><h2>Language</h2><p>Choose your preferred language.</p></div>
+            <select name="language" value={preferences.language} onChange={updatePreference}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>German</option><option>Arabic</option></select>
+          </article>
+          <article className="settings-row">
+            <Wallet size={24} />
+            <div><h2>Currency</h2><p>Select your default currency.</p></div>
+            <select name="currency" value={preferences.currency} onChange={updatePreference}><option value="KES">KES - Kenyan Shilling</option><option value="USD">USD - US Dollar</option><option value="EUR">EUR - Euro</option><option value="GBP">GBP - British Pound</option></select>
+          </article>
+          <article className="settings-row">
+            <Clock size={24} />
+            <div><h2>Time Zone</h2><p>Select your current time zone.</p></div>
+            <select name="timeZone" value={preferences.timeZone} onChange={updatePreference}><option value="Africa/Nairobi">(GMT+3:00) Nairobi</option><option value="UTC">UTC</option><option value="America/New_York">New York</option><option value="Europe/London">London</option></select>
+          </article>
+          {staticSettingRows.map(({ icon: Icon, title, detail }) => (
             <article className="settings-row" key={title}>
               <Icon size={24} />
               <div><h2>{title}</h2><p>{detail}</p></div>
-              {control ? <select defaultValue={control}><option>{control}</option></select> : <ChevronRight size={22} />}
+              <ChevronRight size={22} />
             </article>
           ))}
         </div>
@@ -76,14 +138,15 @@ export default function Settings() {
             {Object.entries(toggles).map(([key, enabled]) => (
               <label className="toggle-row" key={key}>
                 <span>{key.replace(/([A-Z])/g, ' $1')}</span>
-                <input type="checkbox" checked={enabled} onChange={() => setToggles((current) => ({ ...current, [key]: !enabled }))} />
+                <input type="checkbox" checked={enabled} onChange={() => updateNotification(key)} />
               </label>
             ))}
           </article>
 
           <article className="side-card danger-card">
-            <h2><AlertTriangle size={20} /> Danger Zone</h2>
-            <p>Permanently delete your account and all data.</p>
+            <h2><AlertTriangle size={20} /> Account</h2>
+            <p>Sign out of this device or permanently delete your account and all data.</p>
+            <button className="logout-danger" type="button" onClick={handleLogout}><LogOut size={17} /> Logout</button>
             <button type="button">Delete Account</button>
           </article>
         </aside>

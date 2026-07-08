@@ -11,7 +11,7 @@ export default async function requireAuth(req, res, next) {
     }
 
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.userId).select('-passwordHash');
+    const user = await User.findById(payload.userId);
 
     if (!user || user.accountStatus !== 'active') {
       return res.status(401).json({ message: 'Invalid or inactive user' });
