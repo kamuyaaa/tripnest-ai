@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import generateToken from '../utils/generateToken.js';
 import { createSecureToken, hashToken } from '../utils/tokens.js';
+import { normalizeCurrency } from '../utils/currencies.js';
 
 function publicUser(user) {
   return {
@@ -183,12 +184,18 @@ export async function updateProfile(req, res, next) {
     });
 
     if (req.body.preferences) {
+      const nextPreferences = {
+        ...req.body.preferences,
+      };
+      if (req.body.preferences.currency) {
+        nextPreferences.currency = normalizeCurrency(req.body.preferences.currency, req.user.preferences?.currency || 'KES');
+      }
       req.user.preferences = {
         ...((req.user.preferences?.toObject?.() ?? req.user.preferences) || {}),
-        ...req.body.preferences,
+        ...nextPreferences,
         notifications: {
           ...((req.user.preferences?.notifications?.toObject?.() ?? req.user.preferences?.notifications) || {}),
-          ...req.body.preferences.notifications,
+          ...nextPreferences.notifications,
         },
       };
     }

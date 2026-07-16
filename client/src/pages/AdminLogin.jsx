@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import http from '../api/http.js';
 
 export default function AdminLogin() {
@@ -32,6 +32,7 @@ export default function AdminLogin() {
         <label>Password<input type="password" value={formData.password} onChange={(event) => setFormData((current) => ({ ...current, password: event.target.value }))} /></label>
         {error && <p className="error-text">{error}</p>}
         <button type="submit">Sign In</button>
+        <p className="auth-switch"><Link to="/admin/create">Create an admin account</Link></p>
       </form>
     </main>
   );

@@ -2,10 +2,24 @@ import Trip from '../models/Trip.js';
 import QRCode from 'qrcode';
 import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import { logActivity } from '../services/activityService.js';
+import { convertMoneyFields } from '../services/currencyService.js';
+import { normalizeCurrency } from '../utils/currencies.js';
+
+async function withDisplayBudget(trip, userCurrency) {
+  const tripObject = trip.toObject ? trip.toObject() : trip;
+  const tripCurrency = normalizeCurrency(tripObject.currency || 'KES');
+  const displayCurrency = normalizeCurrency(userCurrency || tripCurrency);
+  const displayBudget = await convertMoneyFields(tripObject.budget || 0, tripCurrency, displayCurrency);
+  return {
+    ...tripObject,
+    currency: tripCurrency,
+    displayBudget,
+  };
+}
 
 export async function createTrip(req, res, next) {
   try {
-    const { tripName, destination, country, startDate, endDate, budget, groupSize, location, coverImage } = req.body;
+    const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage } = req.body;
 
     if (!tripName || !destination || !startDate || !endDate || budget === undefined || !groupSize) {
       return res.status(400).json({ message: 'All trip fields are required' });
@@ -18,6 +32,7 @@ export async function createTrip(req, res, next) {
       startDate,
       endDate,
       budget,
+      currency: normalizeCurrency(currency || req.user.preferences?.currency || 'KES'),
       groupSize,
       location: {
         name: location?.name || destination,
@@ -39,7 +54,7 @@ export async function createTrip(req, res, next) {
 
     await logActivity({ actor: req.user._id, trip: trip._id, type: 'trip_created', message: `Created trip: ${trip.tripName}` });
 
-    res.status(201).json({ trip });
+    res.status(201).json({ trip: await withDisplayBudget(trip, req.user.preferences?.currency) });
   } catch (error) {
     next(error);
   }
@@ -77,7 +92,7 @@ export async function searchTripMedia(req, res) {
 export async function listTrips(req, res, next) {
   try {
     const trips = await Trip.find({ $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] }).sort({ createdAt: -1 });
-    res.json({ trips });
+    res.json({ trips: await Promise.all(trips.map((trip) => withDisplayBudget(trip, req.user.preferences?.currency))) });
   } catch (error) {
     next(error);
   }
@@ -91,7 +106,7 @@ export async function getTrip(req, res, next) {
       return res.status(404).json({ message: 'Trip not found' });
     }
 
-    res.json({ trip });
+    res.json({ trip: await withDisplayBudget(trip, req.user.preferences?.currency) });
   } catch (error) {
     next(error);
   }

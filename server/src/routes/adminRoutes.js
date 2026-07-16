@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   adminLogin,
   adminStats,
+  createAdmin,
   deleteUser,
   listReports,
   listUsers,
@@ -14,6 +15,7 @@ import requireAuth from '../middleware/auth.js';
 const router = Router();
 
 router.post('/login', adminLogin);
+router.post('/register', createAdmin);
 router.use(requireAuth, requireAdmin);
 router.get('/stats', adminStats);
 router.get('/users', listUsers);

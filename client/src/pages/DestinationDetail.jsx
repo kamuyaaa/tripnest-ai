@@ -1,9 +1,13 @@
 import { CalendarDays, CheckCircle2, Globe2, Heart, Languages, MapPin, Plus, Star, WalletCards } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import { attractions, budgetItems, destinations } from '../data/travelCatalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 export default function DestinationDetail() {
   const { destinationId } = useParams();
+  const { user } = useAuth();
+  const currency = user?.preferences?.currency || 'KES';
   const destination = destinations.find((item) => item.id === destinationId) || destinations[0];
 
   return (
@@ -54,7 +58,7 @@ export default function DestinationDetail() {
           </article>
           <article className="side-card">
             <h2>Estimated Budget</h2>
-            {budgetItems.map((item) => <div className="summary-row" key={item.label}><WalletCards size={17} /><span>{item.label}</span><strong>${item.amount}</strong></div>)}
+            {budgetItems.map((item) => <div className="summary-row" key={item.label}><WalletCards size={17} /><span>{item.label}</span><strong>{formatCurrency(item.amount, currency)}</strong></div>)}
             <Link to="/budget">View budget planner</Link>
           </article>
         </aside>

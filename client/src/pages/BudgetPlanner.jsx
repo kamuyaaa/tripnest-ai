@@ -1,8 +1,12 @@
 import { Calculator, PieChart, Plus, WalletCards } from 'lucide-react';
 import PageTitle from '../components/PageTitle.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { budgetItems } from '../data/travelCatalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 export default function BudgetPlanner() {
+  const { user } = useAuth();
+  const currency = user?.preferences?.currency || 'KES';
   const total = budgetItems.reduce((sum, item) => sum + item.amount, 0);
 
   return (
@@ -15,14 +19,14 @@ export default function BudgetPlanner() {
             <div className="budget-row" key={item.label}>
               <span>{item.label}</span>
               <div><em style={{ width: `${item.percent}%` }} /></div>
-              <strong>${item.amount}</strong>
+              <strong>{formatCurrency(item.amount, currency)}</strong>
             </div>
           ))}
-          <div className="budget-total"><span>Total Budget</span><strong>${total.toLocaleString()}</strong></div>
+          <div className="budget-total"><span>Total Budget</span><strong>{formatCurrency(total, currency)}</strong></div>
         </article>
         <article className="side-card">
           <h2><PieChart size={20} /> Smart Tips</h2>
-          <p>Shift one premium hotel night to a boutique stay and save around $120 without changing the itinerary.</p>
+          <p>Shift one premium hotel night to a boutique stay and save around {formatCurrency(120, currency)} without changing the itinerary.</p>
           <p>Book flights 6-8 weeks ahead for the strongest price window on this route.</p>
         </article>
       </div>

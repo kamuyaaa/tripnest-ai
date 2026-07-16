@@ -95,7 +95,6 @@ const userSchema = new mongoose.Schema(
       default: '',
       trim: true,
       sparse: true,
-      unique: true,
       index: true,
     },
     adminPasswordResetRequired: {

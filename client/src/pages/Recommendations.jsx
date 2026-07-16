@@ -1,8 +1,13 @@
 import { Bookmark, CalendarDays, Filter, Heart, Search, Sparkles, Sun, WalletCards } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import { destinations } from '../data/travelCatalog.js';
+import { formatCurrency } from '../utils/currency.js';
 
 export default function Recommendations() {
+  const { user } = useAuth();
+  const currency = user?.preferences?.currency || 'KES';
+
   return (
     <section>
       <div className="screen-title">
@@ -12,7 +17,7 @@ export default function Recommendations() {
 
       <div className="insight-strip">
         <Insight icon={Sparkles} title="AI Score" value="High Match" detail="Based on your preferences" />
-        <Insight icon={WalletCards} title="Budget Range" value="$800 - $1,500" detail="Per person (7 days)" />
+        <Insight icon={WalletCards} title="Budget Range" value={`${formatCurrency(800, currency)} - ${formatCurrency(1500, currency)}`} detail="Per person (7 days)" />
         <Insight icon={CalendarDays} title="Best Time to Travel" value="Apr - Jun, Sep - Nov" detail="Ideal weather and fewer crowds" />
         <Insight icon={Heart} title="Your Interests" value="Adventure, Culture, Food" detail="Nature, History" />
       </div>
@@ -30,7 +35,7 @@ export default function Recommendations() {
               <p>{destination.description}</p>
               <div className="metrics-row">
                 <span><Sun size={17} /> {destination.weather}</span>
-                <span><WalletCards size={17} /> {destination.budget}</span>
+                <span><WalletCards size={17} /> {formatCurrency(readBudget(destination.budget), currency)}</span>
                 <span><CalendarDays size={17} /> {destination.stay}</span>
               </div>
               <div className="tag-row">{destination.tags.slice(0, 3).map((tag) => <em key={tag}>{tag}</em>)}</div>
@@ -48,6 +53,10 @@ export default function Recommendations() {
       </article>
     </section>
   );
+}
+
+function readBudget(value) {
+  return Number(String(value).replace(/[^0-9.]/g, '')) || 0;
 }
 
 function Insight({ icon: Icon, title, value, detail }) {

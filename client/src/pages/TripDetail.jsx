@@ -1,8 +1,10 @@
-import { BookOpen, Briefcase, Calendar, Car, Download, FileText, Map, MapPin, MessageSquare, Plane, Share2, Star, Users } from 'lucide-react';
+import { BookOpen, Briefcase, Calendar, Car, Download, FileText, Map, MapPin, MessageSquare, Plane, Share2, Star, Users, WalletCards } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import http from '../api/http.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { itineraryDays, sampleTrips } from '../data/sampleTrips.js';
+import { currencies, formatCurrency } from '../utils/currency.js';
 import { normalizeTrip } from '../utils/tripView.js';
 
 const tabs = [
@@ -15,11 +17,12 @@ const tabs = [
 
 export default function TripDetail() {
   const { tripId } = useParams();
+  const { user } = useAuth();
   const [trip, setTrip] = useState(sampleTrips.find((item) => item.id === tripId) || sampleTrips[0]);
   const [share, setShare] = useState(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [expenses, setExpenses] = useState({ expenses: [], debts: [], balances: [] });
-  const [expenseForm, setExpenseForm] = useState({ description: '', amount: '', splitType: 'equal' });
+  const [expenseForm, setExpenseForm] = useState({ description: '', amount: '', currency: user?.preferences?.currency || 'KES', splitType: 'equal' });
 
   useEffect(() => {
     async function loadTrip() {
@@ -62,9 +65,10 @@ export default function TripDetail() {
     await http.post(`/trips/${tripId}/expenses`, {
       ...expenseForm,
       amount: Number(expenseForm.amount),
+      currency: expenseForm.currency,
       participantIds,
     });
-    setExpenseForm({ description: '', amount: '', splitType: 'equal' });
+    setExpenseForm({ description: '', amount: '', currency: user?.preferences?.currency || 'KES', splitType: 'equal' });
     await loadExpenses();
   }
 
@@ -150,14 +154,16 @@ export default function TripDetail() {
               <h2>Expense Splitting</h2>
               <form className="inline-form" onSubmit={addExpense}>
                 <input value={expenseForm.description} onChange={(event) => setExpenseForm((current) => ({ ...current, description: event.target.value }))} placeholder="Expense name" />
-                <input type="number" min="0" step="0.01" value={expenseForm.amount} onChange={(event) => setExpenseForm((current) => ({ ...current, amount: event.target.value }))} placeholder="Amount" />
+                <input type="number" min="0" step="0.01" value={expenseForm.amount} onChange={(event) => setExpenseForm((current) => ({ ...current, amount: event.target.value }))} placeholder={`Amount (${expenseForm.currency})`} />
+                <select value={expenseForm.currency} onChange={(event) => setExpenseForm((current) => ({ ...current, currency: event.target.value }))}>{currencies.map((currency) => <option value={currency.code} key={currency.code}>{currency.code}</option>)}</select>
                 <select value={expenseForm.splitType} onChange={(event) => setExpenseForm((current) => ({ ...current, splitType: event.target.value }))}><option value="equal">Split equally</option><option value="percentage">By percentage via API</option><option value="custom">Custom via API</option></select>
                 <button type="submit">Add</button>
               </form>
               <div className="expense-grid">
-                <div>{expenses.expenses?.map((expense) => <p key={expense._id}><strong>{expense.description}</strong> {expense.currency} {expense.amount}</p>)}</div>
-                <div>{expenses.debts?.map((debt) => <p key={`${debt.from}-${debt.to}`}>{debt.from} owes {debt.to}: {debt.amount}</p>)}</div>
+                <div>{expenses.expenses?.map((expense) => <p key={expense._id}><strong>{expense.description}</strong> {formatCurrency(expense.displayAmount ?? expense.amount, expense.displayCurrency || expense.currency)}</p>)}</div>
+                <div>{expenses.debts?.map((debt) => <p key={`${debt.from}-${debt.to}`}>{debt.from} owes {debt.to}: {formatCurrency(debt.displayAmount ?? debt.amount, debt.displayCurrency || expenses.displayCurrency)}</p>)}</div>
               </div>
+              {expenses.exchangeRate && expenses.displayCurrency !== expenses.tripCurrency && <p className="status-text">Converted from trip currency {expenses.tripCurrency} to your preference {expenses.displayCurrency}.</p>}
             </div>
           )}
         </div>
@@ -169,6 +175,7 @@ export default function TripDetail() {
             <Summary icon={Calendar} label="Travel Dates" value={trip.dateRange} />
             <Summary icon={BookOpen} label="Duration" value={`${trip.days} Days`} />
             <Summary icon={Users} label="Travelers" value={`${trip.people} People`} />
+            <Summary icon={WalletCards} label="Budget" value={trip.displayBudget ? formatCurrency(trip.displayBudget.value, trip.displayBudget.currency) : formatCurrency(trip.budget, trip.currency)} />
             <Summary icon={Star} label="Trip Style" value="Leisure, Culture, Nature" />
             <Link to="/trips">View Details</Link>
           </article>

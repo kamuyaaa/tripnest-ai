@@ -1,6 +1,8 @@
 import Expense from '../models/Expense.js';
 import Trip from '../models/Trip.js';
 import { logActivity } from '../services/activityService.js';
+import { convertMoney, getExchangeRate } from '../services/currencyService.js';
+import { normalizeCurrency } from '../utils/currencies.js';
 
 async function findAccessibleTrip(tripId, userId) {
   return Trip.findOne({ _id: tripId, $or: [{ creator: userId }, { 'members.user': userId }] });
@@ -86,6 +88,34 @@ function computeBalances(expenses) {
   return { balances, debts };
 }
 
+async function presentExpenseData({ expenses, tripCurrency, displayCurrency }) {
+  const rate = await getExchangeRate(tripCurrency, displayCurrency);
+  const convertAmount = (amount) => roundMoney(Number(amount || 0) * rate);
+  const convertedExpenses = expenses.map((expense) => {
+    const expenseObject = expense.toObject ? expense.toObject() : expense;
+    return {
+      ...expenseObject,
+      displayAmount: convertAmount(expenseObject.amount),
+      displayCurrency,
+      displaySplits: expenseObject.splits.map((split) => ({
+        ...split,
+        displayAmount: convertAmount(split.amount),
+        displayCurrency,
+      })),
+    };
+  });
+  const balances = computeBalances(expenses);
+
+  return {
+    expenses: convertedExpenses,
+    balances: balances.balances.map((item) => ({ ...item, displayBalance: convertAmount(item.balance), displayCurrency })),
+    debts: balances.debts.map((item) => ({ ...item, displayAmount: convertAmount(item.amount), displayCurrency })),
+    tripCurrency,
+    displayCurrency,
+    exchangeRate: rate,
+  };
+}
+
 export async function listExpenses(req, res, next) {
   try {
     const trip = await findAccessibleTrip(req.params.tripId, req.user._id);
@@ -94,7 +124,9 @@ export async function listExpenses(req, res, next) {
     }
 
     const expenses = await Expense.find({ trip: trip._id }).sort({ createdAt: -1 }).populate('paidBy', 'fullName email').populate('splits.user', 'fullName email');
-    res.json({ expenses, ...computeBalances(expenses) });
+    const tripCurrency = normalizeCurrency(trip.currency || 'KES');
+    const displayCurrency = normalizeCurrency(req.user.preferences?.currency || tripCurrency);
+    res.json(await presentExpenseData({ expenses, tripCurrency, displayCurrency }));
   } catch (error) {
     next(error);
   }
@@ -112,8 +144,26 @@ export async function addExpense(req, res, next) {
       return res.status(400).json({ message: 'Expense description is required' });
     }
 
-    const calculatedSplits = calculateSplits({ amount, splitType, participantIds, splits });
-    const expense = await Expense.create({ trip: trip._id, description, amount, currency, paidBy, splitType, splits: calculatedSplits });
+    const tripCurrency = normalizeCurrency(trip.currency || 'KES');
+    const originalCurrency = normalizeCurrency(currency || req.user.preferences?.currency || tripCurrency);
+    const converted = await convertMoney(amount, originalCurrency, tripCurrency);
+    const convertedSplits = splits.map((split) => ({
+      ...split,
+      amount: split.amount !== undefined ? roundMoney(Number(split.amount) * converted.rate) : split.amount,
+    }));
+    const calculatedSplits = calculateSplits({ amount: converted.amount, splitType, participantIds, splits: convertedSplits });
+    const expense = await Expense.create({
+      trip: trip._id,
+      description,
+      amount: converted.amount,
+      currency: tripCurrency,
+      originalAmount: Number(amount),
+      originalCurrency,
+      exchangeRate: converted.rate,
+      paidBy,
+      splitType,
+      splits: calculatedSplits,
+    });
     await logActivity({ actor: req.user._id, trip: trip._id, type: 'expense_added', message: `Added expense: ${description}` });
 
     res.status(201).json({ expense });

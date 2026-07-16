@@ -3,13 +3,16 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTitle from '../components/PageTitle.jsx';
 import http from '../api/http.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { destinationImages } from '../data/sampleTrips.js';
+import { currencies, formatCurrency } from '../utils/currency.js';
 
 export default function CreateTrip() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     tripName: '', destination: '', country: '', startDate: '', endDate: '', budget: '', groupSize: '1', travelerType: 'Friends', travelStyle: '', interests: '', aiEnabled: true,
-    imageUrl: '', latitude: '', longitude: '',
+    imageUrl: '', latitude: '', longitude: '', currency: user?.preferences?.currency || 'KES',
   });
   const [error, setError] = useState('');
 
@@ -38,6 +41,7 @@ export default function CreateTrip() {
         startDate: formData.startDate,
         endDate: formData.endDate,
         budget: Number(formData.budget || 0),
+        currency: formData.currency,
         groupSize: Number(formData.groupSize || 1),
         location: {
           name: `${formData.destination}${formData.country ? `, ${formData.country}` : ''}`,
@@ -85,7 +89,8 @@ export default function CreateTrip() {
           <FormSection number="3" title="Travelers" />
           <div className="form-row"><label>Number of Travelers<input name="groupSize" type="number" min="1" value={formData.groupSize} onChange={updateField} required /></label><label>Traveler Type<select name="travelerType" value={formData.travelerType} onChange={updateField}><option>Friends</option><option>Family</option><option>Solo</option><option>Couple</option></select></label></div>
           <FormSection number="4" title="Preferences" optional />
-          <div className="form-row three"><label>Travel Style<select name="travelStyle" value={formData.travelStyle} onChange={updateField}><option value="">Select style</option><option>Leisure</option><option>Adventure</option><option>Culture</option></select></label><label>Budget Range<input name="budget" type="number" min="0" placeholder="Select budget" value={formData.budget} onChange={updateField} /></label><label>Interests<input name="interests" placeholder="Select interests" value={formData.interests} onChange={updateField} /></label></div>
+          <div className="form-row three"><label>Travel Style<select name="travelStyle" value={formData.travelStyle} onChange={updateField}><option value="">Select style</option><option>Leisure</option><option>Adventure</option><option>Culture</option></select></label><label>Budget Range<input name="budget" type="number" min="0" placeholder="Select budget" value={formData.budget} onChange={updateField} /></label><label>Trip Currency<select name="currency" value={formData.currency} onChange={updateField}>{currencies.map((currency) => <option value={currency.code} key={currency.code}>{currency.label}</option>)}</select></label></div>
+          <label>Interests<input name="interests" placeholder="Select interests" value={formData.interests} onChange={updateField} /></label>
           <FormSection number="5" title="Photo & Location" optional />
           <div className="form-row"><label>Trip Photo URL<input name="imageUrl" placeholder="https://..." value={formData.imageUrl} onChange={updateField} /></label><label>Location API Result<button className="secondary-button" type="button" onClick={suggestMedia}>Find Photo Metadata</button></label></div>
           <div className="form-row"><label>Latitude<input name="latitude" type="number" step="any" value={formData.latitude} onChange={updateField} placeholder="-1.286389" /></label><label>Longitude<input name="longitude" type="number" step="any" value={formData.longitude} onChange={updateField} placeholder="36.817223" /></label></div>
@@ -103,7 +108,7 @@ export default function CreateTrip() {
           <SummaryRow icon={Calendar} label="Travel Dates" value={formData.startDate && formData.endDate ? `${formData.startDate} to ${formData.endDate}` : '-'} />
           <SummaryRow icon={Globe2} label="Duration" value={duration} />
           <SummaryRow icon={Users} label="Travelers" value={formData.groupSize ? `${formData.groupSize} People` : '-'} />
-          <SummaryRow icon={WalletCards} label="Budget Range" value={formData.budget ? `${formData.budget}` : '-'} />
+          <SummaryRow icon={WalletCards} label="Budget Range" value={formData.budget ? formatCurrency(formData.budget, formData.currency) : '-'} />
           <SummaryRow icon={Briefcase} label="Travel Style" value={formData.travelStyle || '-'} />
           <SummaryRow icon={Star} label="Interests" value={formData.interests || '-'} />
           <div className="tip-box"><Lightbulb size={22} /> Tip: The more details you provide, the better your AI-powered itinerary will be!</div>

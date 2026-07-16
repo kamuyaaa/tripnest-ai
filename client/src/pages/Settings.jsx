@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Bell, ChevronRight, Globe2, Lock, LogOut, Mail, Palette, Save, Shield, Wallet, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { currencies } from '../utils/currency.js';
 
 const staticSettingRows = [
   { icon: Bell, title: 'Notifications', detail: 'Manage your notification preferences.' },
@@ -106,7 +107,7 @@ export default function Settings() {
           <article className="settings-row">
             <Wallet size={24} />
             <div><h2>Currency</h2><p>Select your default currency.</p></div>
-            <select name="currency" value={preferences.currency} onChange={updatePreference}><option value="KES">KES - Kenyan Shilling</option><option value="USD">USD - US Dollar</option><option value="EUR">EUR - Euro</option><option value="GBP">GBP - British Pound</option></select>
+            <select name="currency" value={preferences.currency} onChange={updatePreference}>{currencies.map((currency) => <option value={currency.code} key={currency.code}>{currency.label}</option>)}</select>
           </article>
           <article className="settings-row">
             <Clock size={24} />

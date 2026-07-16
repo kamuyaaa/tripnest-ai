@@ -49,6 +49,12 @@ const tripSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    currency: {
+      type: String,
+      default: 'KES',
+      uppercase: true,
+      trim: true,
+    },
     groupSize: {
       type: Number,
       required: true,

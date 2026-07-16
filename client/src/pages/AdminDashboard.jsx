@@ -95,7 +95,7 @@ export default function AdminDashboard() {
             {users.map((account) => (
               <div className="admin-row" key={account.id}>
                 <div><strong>{account.fullName}</strong><span>{account.email}</span></div>
-                <select value={account.role} onChange={(event) => updateUserAccount(account.id, { role: event.target.value })}><option value="user">User</option><option value="admin">Admin</option></select>
+                <span className="role-pill">{account.role}</span>
                 <select value={account.accountStatus} onChange={(event) => updateUserAccount(account.id, { accountStatus: event.target.value })}><option value="active">Active</option><option value="disabled">Disabled</option></select>
                 <button className="icon-button danger" type="button" aria-label="Delete user" onClick={() => deleteUser(account.id)}><Trash2 size={17} /></button>
               </div>

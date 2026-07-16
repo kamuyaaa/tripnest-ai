@@ -1,9 +1,10 @@
-import { Briefcase, Calendar, MoreVertical, Plus, Users } from 'lucide-react';
+import { Briefcase, Calendar, MoreVertical, Plus, Users, WalletCards } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import http from '../api/http.js';
 import PageTitle from '../components/PageTitle.jsx';
 import { sampleTrips } from '../data/sampleTrips.js';
+import { formatCurrency } from '../utils/currency.js';
 import { normalizeTrip } from '../utils/tripView.js';
 
 const tabs = ['All Trips', 'Upcoming', 'Completed', 'Drafts', 'Cancelled'];
@@ -63,6 +64,7 @@ export default function MyTrips() {
                 <span><Calendar size={18} /> {trip.dateRange}</span>
                 <span><Users size={18} /> {trip.people} People</span>
                 <span><Briefcase size={18} /> {trip.days} Days</span>
+                <span><WalletCards size={18} /> {trip.displayBudget ? formatCurrency(trip.displayBudget.value, trip.displayBudget.currency) : formatCurrency(trip.budget, trip.currency)}</span>
               </div>
               <Link className="outline-action" to={`/trips/${trip.id}`}>{trip.action}</Link>
               <button className="ghost-icon" aria-label="More options" type="button"><MoreVertical size={22} /></button>

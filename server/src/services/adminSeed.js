@@ -1,3 +1,5 @@
+import bcrypt from 'bcryptjs';
+import AdminSeedCredential from '../models/AdminSeedCredential.js';
 import User from '../models/User.js';
 
 export async function seedInitialAdmin() {
@@ -8,21 +10,26 @@ export async function seedInitialAdmin() {
     return;
   }
 
-  const existingAdmin = await User.findOne({ role: 'admin' });
-  if (existingAdmin) {
+  const existingSeed = await AdminSeedCredential.findOne({ email: adminEmail });
+  if (existingSeed) {
     return;
   }
 
   const passwordHash = await User.hashPassword(adminPassword);
-  await User.create({
-    fullName: process.env.ADMIN_NAME || 'TripNest Admin',
+  await AdminSeedCredential.create({
     email: adminEmail,
-    username: process.env.ADMIN_USERNAME || 'admin',
     passwordHash,
-    role: 'admin',
-    emailVerified: true,
-    adminPasswordResetRequired: true,
   });
 
-  console.log('Seeded initial TripNest admin account');
+  console.log('Seeded admin authorization credential');
+}
+
+export async function verifyAdminSeedCredentials(email, password) {
+  const credential = await AdminSeedCredential.findOne({ email: String(email || '').toLowerCase(), active: true });
+
+  if (!credential) {
+    return false;
+  }
+
+  return bcrypt.compare(password, credential.passwordHash);
 }

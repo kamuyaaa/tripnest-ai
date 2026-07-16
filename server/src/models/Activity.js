@@ -6,7 +6,7 @@ const activitySchema = new mongoose.Schema(
     trip: { type: mongoose.Schema.Types.ObjectId, ref: 'Trip', default: null },
     type: {
       type: String,
-      enum: ['trip_created', 'trip_joined', 'expense_added', 'debt_settled', 'user_updated', 'email_sent', 'ai_itinerary_generated'],
+    enum: ['trip_created', 'trip_joined', 'expense_added', 'debt_settled', 'user_updated', 'admin_created', 'email_sent', 'ai_itinerary_generated'],
       required: true,
     },
     message: { type: String, required: true },
