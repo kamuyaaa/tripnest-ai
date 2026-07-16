@@ -1,11 +1,14 @@
 import User from '../models/User.js';
+import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import generateToken from '../utils/generateToken.js';
+import { createSecureToken, hashToken } from '../utils/tokens.js';
 
 function publicUser(user) {
   return {
     id: user._id,
     fullName: user.fullName,
     email: user.email,
+    username: user.username,
     profilePicture: user.profilePicture,
     phoneNumber: user.phoneNumber,
     country: user.country,
@@ -18,6 +21,9 @@ function publicUser(user) {
     preferences: user.preferences,
     authProvider: user.authProvider,
     accountStatus: user.accountStatus,
+    role: user.role,
+    emailVerified: user.emailVerified,
+    adminPasswordResetRequired: user.adminPasswordResetRequired,
   };
 }
 
@@ -60,7 +66,17 @@ export async function register(req, res, next) {
     }
 
     const passwordHash = await User.hashPassword(password);
-    const user = await User.create({ fullName, email, passwordHash, country });
+    const verification = createSecureToken();
+    const user = await User.create({ fullName, email, passwordHash, country, verificationTokenHash: verification.hash });
+
+    const verifyUrl = buildClientUrl(`/verify-email?token=${verification.token}`);
+    await sendEmail({
+      to: email,
+      subject: 'Verify your TripNest AI account',
+      text: `Verify your account: ${verifyUrl}`,
+      html: `<p>Welcome to TripNest AI.</p><p><a href="${verifyUrl}">Verify your account</a></p>`,
+      actor: user._id,
+    });
 
     res.status(201).json({
       user: publicUser(user),
@@ -82,6 +98,10 @@ export async function login(req, res, next) {
     const user = await User.findOne({ email });
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    if (user.accountStatus !== 'active') {
+      return res.status(401).json({ message: 'Invalid or inactive user' });
     }
 
     res.json({
@@ -205,18 +225,84 @@ export async function changePassword(req, res, next) {
   }
 }
 
-export async function forgotPassword(req, res) {
+export async function forgotPassword(req, res, next) {
   const { email } = req.body;
 
   if (!email) {
     return res.status(400).json({ message: 'Email is required' });
   }
 
-  res.json({
-    message: 'If an account exists for this email, a reset link will be sent shortly.',
-  });
+  try {
+    const user = await User.findOne({ email: String(email).toLowerCase() });
+    if (user) {
+      const reset = createSecureToken();
+      user.passwordResetTokenHash = reset.hash;
+      user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
+      await user.save();
+
+      const resetUrl = buildClientUrl(`/forgot-password?token=${reset.token}`);
+      await sendEmail({
+        to: user.email,
+        subject: 'Reset your TripNest AI password',
+        text: `Reset your password: ${resetUrl}`,
+        html: `<p>Use this secure link to reset your password:</p><p><a href="${resetUrl}">Reset password</a></p>`,
+        actor: user._id,
+      });
+    }
+
+    res.json({ message: 'If an account exists for this email, a reset link will be sent shortly.' });
+  } catch (error) {
+    next(error);
+  }
 }
 
-export async function verifyEmail(_req, res) {
+export async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ message: 'Reset token and new password are required' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findOne({
+      passwordResetTokenHash: hashToken(token),
+      passwordResetExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
+    }
+
+    user.passwordHash = await User.hashPassword(password);
+    user.passwordResetTokenHash = '';
+    user.passwordResetExpires = null;
+    await user.save();
+
+    res.json({ message: 'Password reset successfully' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyEmail(req, res) {
+  const { token } = req.body;
+
+  if (!token) {
+    return res.status(400).json({ message: 'Verification token is required' });
+  }
+
+  const user = await User.findOne({ verificationTokenHash: hashToken(token) });
+  if (!user) {
+    return res.status(400).json({ message: 'Invalid verification token' });
+  }
+
+  user.emailVerified = true;
+  user.verificationTokenHash = '';
+  await user.save();
+
   res.json({ message: 'Email verified successfully' });
 }

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Camera, Globe2, Hotel, IdCard, Languages, Mail, MapPin, Plane, Save, User } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Cropper from 'react-easy-crop';
+import { Camera, Check, Globe2, Hotel, IdCard, Plane, Save, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const travelStyles = ['Adventure', 'Relaxation', 'Cultural', 'Luxury', 'Budget', 'Solo Travel'];
@@ -8,6 +9,11 @@ export default function Profile() {
   const { user, updateProfile } = useAuth();
   const [formData, setFormData] = useState({});
   const [status, setStatus] = useState('');
+  const [selectedImage, setSelectedImage] = useState('');
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedPixels, setCroppedPixels] = useState(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setFormData({
@@ -35,11 +41,38 @@ export default function Profile() {
     setStatus('Profile updated successfully');
   }
 
-  function handlePhotoChange() {
-    const nextPhoto = window.prompt('Paste a JPG, PNG, or WEBP image URL', formData.profilePicture || user?.profilePicture || '');
-    if (nextPhoto !== null) {
-      setFormData((current) => ({ ...current, profilePicture: nextPhoto.trim() }));
+  function handlePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setStatus('Choose a JPG, PNG, or WEBP image.');
+      return;
     }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setStatus('Choose an image smaller than 2MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setSelectedImage(String(reader.result));
+      setStatus('');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  const onCropComplete = useCallback((_area, areaPixels) => {
+    setCroppedPixels(areaPixels);
+  }, []);
+
+  async function confirmCrop() {
+    const cropped = await getCroppedImage(selectedImage, croppedPixels);
+    setFormData((current) => ({ ...current, profilePicture: cropped }));
+    setSelectedImage('');
+    setZoom(1);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
   return (
@@ -64,7 +97,8 @@ export default function Profile() {
             <div className="profile-info-grid">
               <div className="avatar-editor">
                 <img src={formData.profilePicture || user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80'} alt="Profile" />
-                <button className="secondary-button" type="button" onClick={handlePhotoChange}><Camera size={16} /> Change Photo</button>
+                <input ref={fileInputRef} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
+                <button className="secondary-button" type="button" onClick={() => fileInputRef.current?.click()}><Camera size={16} /> Change Photo</button>
                 <small>JPG, PNG or WEBP. Max size 2MB.</small>
               </div>
               <div className="form-row">
@@ -84,7 +118,6 @@ export default function Profile() {
             <div className="form-row">
               <label>Home Town / City<input name="homeTown" value={formData.homeTown || ''} onChange={updateField} placeholder="Nairobi, Kenya" /></label>
               <label>Language<select name="language" value={formData.language || ''} onChange={updateField}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>German</option><option>Arabic</option></select></label>
-              <label>Profile Photo URL<input name="profilePicture" value={formData.profilePicture || ''} onChange={updateField} placeholder="https://..." /></label>
             </div>
             <div className="form-actions"><button type="submit"><Save size={18} /> Save Changes</button></div>
             {status && <p className="success-text">{status}</p>}
@@ -101,6 +134,20 @@ export default function Profile() {
           <SidePanel icon={Hotel} title="Preferred Hotels" items={['Marriott', 'Hilton', 'Hyatt', 'IHG Hotels & Resorts']} />
         </aside>
       </form>
+
+      {selectedImage && (
+        <div className="crop-page" role="dialog" aria-modal="true">
+          <div className="crop-topbar">
+            <button className="secondary-button" type="button" onClick={() => setSelectedImage('')}><X size={18} /> Cancel</button>
+            <h2>Crop Profile Photo</h2>
+            <button type="button" onClick={confirmCrop}><Check size={18} /> Done</button>
+          </div>
+          <div className="crop-stage">
+            <Cropper image={selectedImage} crop={crop} zoom={zoom} aspect={1} cropShape="round" onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} />
+          </div>
+          <label className="zoom-control">Zoom<input type="range" min="1" max="3" step="0.1" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+        </div>
+      )}
     </section>
   );
 }
@@ -112,4 +159,20 @@ function SidePanel({ icon: Icon, title, items }) {
       <div className="compact-list">{items.map((item) => <span key={item}>{item}</span>)}</div>
     </article>
   );
+}
+
+function getCroppedImage(imageSrc, pixelCrop) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = pixelCrop.width;
+      canvas.height = pixelCrop.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, pixelCrop.width, pixelCrop.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.9));
+    };
+    image.onerror = reject;
+    image.src = imageSrc;
+  });
 }

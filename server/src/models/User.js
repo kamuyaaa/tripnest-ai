@@ -84,6 +84,40 @@ const userSchema = new mongoose.Schema(
       enum: ['active', 'disabled'],
       default: 'active',
     },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+      index: true,
+    },
+    username: {
+      type: String,
+      default: '',
+      trim: true,
+      sparse: true,
+      unique: true,
+      index: true,
+    },
+    adminPasswordResetRequired: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    verificationTokenHash: {
+      type: String,
+      default: '',
+    },
+    passwordResetTokenHash: {
+      type: String,
+      default: '',
+    },
+    passwordResetExpires: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

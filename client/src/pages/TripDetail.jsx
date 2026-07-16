@@ -16,16 +16,57 @@ const tabs = [
 export default function TripDetail() {
   const { tripId } = useParams();
   const [trip, setTrip] = useState(sampleTrips.find((item) => item.id === tripId) || sampleTrips[0]);
+  const [share, setShare] = useState(null);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [expenses, setExpenses] = useState({ expenses: [], debts: [], balances: [] });
+  const [expenseForm, setExpenseForm] = useState({ description: '', amount: '', splitType: 'equal' });
 
   useEffect(() => {
     async function loadTrip() {
       if (!tripId || !/^[a-f\d]{24}$/i.test(tripId)) return;
       const response = await http.get(`/trips/${tripId}`);
-      setTrip(normalizeTrip(response.data.trip));
+      const normalized = normalizeTrip(response.data.trip);
+      normalized.members = response.data.trip.members || [];
+      setTrip(normalized);
     }
 
     loadTrip().catch(() => {});
   }, [tripId]);
+
+  useEffect(() => {
+    if (!tripId || !/^[a-f\d]{24}$/i.test(tripId)) return;
+    loadExpenses();
+  }, [tripId]);
+
+  async function loadShare() {
+    const response = await http.get(`/trips/${tripId}/share`);
+    setShare(response.data);
+  }
+
+  async function sendInvite(event) {
+    event.preventDefault();
+    if (!inviteEmail) return;
+    await http.post(`/trips/${tripId}/invite`, { email: inviteEmail, role: 'viewer' });
+    setInviteEmail('');
+    await loadShare();
+  }
+
+  async function loadExpenses() {
+    const response = await http.get(`/trips/${tripId}/expenses`);
+    setExpenses(response.data);
+  }
+
+  async function addExpense(event) {
+    event.preventDefault();
+    const participantIds = (trip.members || []).map((member) => member.user?._id || member.user).filter(Boolean);
+    await http.post(`/trips/${tripId}/expenses`, {
+      ...expenseForm,
+      amount: Number(expenseForm.amount),
+      participantIds,
+    });
+    setExpenseForm({ description: '', amount: '', splitType: 'equal' });
+    await loadExpenses();
+  }
 
   return (
     <section>
@@ -35,11 +76,25 @@ export default function TripDetail() {
           <p>{trip.dateRange} - {trip.days} Days - {trip.people} People</p>
         </div>
         <div className="detail-actions">
-          <button className="secondary-button" type="button"><Share2 size={17} /> Share</button>
+          <button className="secondary-button" type="button" onClick={loadShare}><Share2 size={17} /> Share</button>
           <button className="secondary-button" type="button"><Download size={17} /> Export PDF</button>
           <Link className="primary-action" to="/trips/new">Edit Trip</Link>
         </div>
       </div>
+
+      {share && (
+        <article className="builder-card share-card">
+          <div>
+            <h2>Share Trip</h2>
+            <p>{share.shareUrl}</p>
+            <form className="inline-form" onSubmit={sendInvite}>
+              <input value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="Invite by email" />
+              <button type="submit">Send Invite</button>
+            </form>
+          </div>
+          <img src={share.qrCode} alt="Trip invite QR code" />
+        </article>
+      )}
 
       <div className="trip-detail-grid">
         <div className="trip-detail-main">
@@ -89,6 +144,22 @@ export default function TripDetail() {
               ))}
             </div>
           </div>
+
+          {tripId && /^[a-f\d]{24}$/i.test(tripId) && (
+            <div className="builder-card expense-panel">
+              <h2>Expense Splitting</h2>
+              <form className="inline-form" onSubmit={addExpense}>
+                <input value={expenseForm.description} onChange={(event) => setExpenseForm((current) => ({ ...current, description: event.target.value }))} placeholder="Expense name" />
+                <input type="number" min="0" step="0.01" value={expenseForm.amount} onChange={(event) => setExpenseForm((current) => ({ ...current, amount: event.target.value }))} placeholder="Amount" />
+                <select value={expenseForm.splitType} onChange={(event) => setExpenseForm((current) => ({ ...current, splitType: event.target.value }))}><option value="equal">Split equally</option><option value="percentage">By percentage via API</option><option value="custom">Custom via API</option></select>
+                <button type="submit">Add</button>
+              </form>
+              <div className="expense-grid">
+                <div>{expenses.expenses?.map((expense) => <p key={expense._id}><strong>{expense.description}</strong> {expense.currency} {expense.amount}</p>)}</div>
+                <div>{expenses.debts?.map((debt) => <p key={`${debt.from}-${debt.to}`}>{debt.from} owes {debt.to}: {debt.amount}</p>)}</div>
+              </div>
+            </div>
+          )}
         </div>
 
         <aside className="trip-detail-side">

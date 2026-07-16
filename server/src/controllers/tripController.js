@@ -1,4 +1,7 @@
 import Trip from '../models/Trip.js';
+import QRCode from 'qrcode';
+import { buildClientUrl, sendEmail } from '../services/emailService.js';
+import { logActivity } from '../services/activityService.js';
 
 export async function createTrip(req, res, next) {
   try {
@@ -31,7 +34,10 @@ export async function createTrip(req, res, next) {
         metadata: coverImage?.metadata || {},
       },
       creator: req.user._id,
+      members: [{ user: req.user._id, email: req.user.email, role: 'owner', status: 'joined', joinedAt: new Date() }],
     });
+
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'trip_created', message: `Created trip: ${trip.tripName}` });
 
     res.status(201).json({ trip });
   } catch (error) {
@@ -70,7 +76,7 @@ export async function searchTripMedia(req, res) {
 
 export async function listTrips(req, res, next) {
   try {
-    const trips = await Trip.find({ creator: req.user._id }).sort({ createdAt: -1 });
+    const trips = await Trip.find({ $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] }).sort({ createdAt: -1 });
     res.json({ trips });
   } catch (error) {
     next(error);
@@ -79,11 +85,102 @@ export async function listTrips(req, res, next) {
 
 export async function getTrip(req, res, next) {
   try {
+    const trip = await Trip.findOne({ _id: req.params.id, $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] }).populate('members.user', 'fullName email profilePicture');
+
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+
+    res.json({ trip });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getTripShare(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] });
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+
+    const shareUrl = buildClientUrl(`/trips/join/${trip.inviteCode}`);
+    const qrCode = await QRCode.toDataURL(shareUrl);
+    res.json({ shareUrl, qrCode, inviteCode: trip.inviteCode });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function inviteToTrip(req, res, next) {
+  try {
+    const { email, role = 'viewer' } = req.body;
     const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
 
     if (!trip) {
       return res.status(404).json({ message: 'Trip not found' });
     }
+
+    if (!email) {
+      return res.status(400).json({ message: 'Invite email is required' });
+    }
+
+    const normalizedEmail = String(email).toLowerCase();
+    const existing = trip.members.find((member) => member.email === normalizedEmail);
+    if (!existing) {
+      trip.members.push({ email: normalizedEmail, role, status: 'invited' });
+      await trip.save();
+    }
+
+    const shareUrl = buildClientUrl(`/trips/join/${trip.inviteCode}`);
+    const emailResult = await sendEmail({
+      to: normalizedEmail,
+      subject: `${req.user.fullName} invited you to ${trip.tripName}`,
+      text: `Join this trip: ${shareUrl}`,
+      html: `<p>${req.user.fullName} invited you to join <strong>${trip.tripName}</strong>.</p><p><a href="${shareUrl}">Join trip</a></p>`,
+      actor: req.user._id,
+      trip: trip._id,
+    });
+
+    res.json({ message: 'Invitation created', email: emailResult });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function joinTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ inviteCode: req.params.inviteCode });
+    if (!trip) {
+      return res.status(404).json({ message: 'Invite link is invalid or expired' });
+    }
+
+    const member = trip.members.find((item) => String(item.user || '') === String(req.user._id) || item.email === req.user.email);
+    if (member) {
+      member.user = req.user._id;
+      member.email = req.user.email;
+      member.status = 'joined';
+      member.joinedAt = member.joinedAt || new Date();
+    } else {
+      trip.members.push({ user: req.user._id, email: req.user.email, role: 'viewer', status: 'joined', joinedAt: new Date() });
+    }
+
+    await trip.save();
+    await logActivity({
+      actor: req.user._id,
+      trip: trip._id,
+      type: 'trip_joined',
+      message: `${req.user.fullName} joined ${trip.tripName}`,
+      metadata: { userId: String(req.user._id) },
+    });
+
+    await sendEmail({
+      to: trip.members.find((memberItem) => memberItem.role === 'owner')?.email || req.user.email,
+      subject: `${req.user.fullName} joined ${trip.tripName}`,
+      text: `${req.user.fullName} joined your trip.`,
+      actor: req.user._id,
+      trip: trip._id,
+    });
 
     res.json({ trip });
   } catch (error) {

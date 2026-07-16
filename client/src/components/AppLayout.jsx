@@ -38,6 +38,7 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const profilePhoto = user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80';
+  const visibleNavItems = user?.role === 'admin' ? [...navItems, { label: 'Admin', path: '/admin', icon: Crown }] : navItems;
 
   function handleLogout() {
     logout();
@@ -54,7 +55,7 @@ export default function AppLayout() {
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map(({ label, path, icon: Icon }) => (
+          {visibleNavItems.map(({ label, path, icon: Icon }) => (
             <NavLink key={path} to={path} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
               <Icon size={20} />
               <span>{label}</span>

@@ -1,6 +1,7 @@
 import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus, Sparkles, WalletCards } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { destinationImages, sampleTrips } from '../data/sampleTrips.js';
@@ -16,6 +17,8 @@ const stats = [
 export default function Dashboard() {
   const { user } = useAuth();
   const [databaseTrips, setDatabaseTrips] = useState([]);
+  const [analytics, setAnalytics] = useState([]);
+  const [activity, setActivity] = useState([]);
 
   useEffect(() => {
     async function loadTrips() {
@@ -24,6 +27,24 @@ export default function Dashboard() {
     }
 
     loadTrips().catch(() => setDatabaseTrips([]));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadAnalytics() {
+      const response = await http.get('/analytics/dashboard');
+      if (!active) return;
+      setAnalytics(response.data.analytics || []);
+      setActivity(response.data.recentActivity || []);
+    }
+
+    loadAnalytics().catch(() => {});
+    const interval = window.setInterval(() => loadAnalytics().catch(() => {}), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   const trips = useMemo(
@@ -59,19 +80,31 @@ export default function Dashboard() {
 
       <div className="dashboard-grid">
         <div className="main-column">
-          <div className="section-heading"><h2>Upcoming Trips</h2><Link to="/trips">View all</Link></div>
-          <div className="upcoming-grid">
-            {upcomingTrips.map((trip) => (
-              <article className="destination-card" key={trip.id}>
-                <img src={trip.image} alt={trip.title} />
-                <div>
-                  <h3>{trip.title}</h3>
-                  <p>{trip.dateRange}</p>
-                  <span>{trip.days} Days - {trip.people} People</span>
-                  <Link to={`/trips/${trip.id}`}>View Itinerary</Link>
-                </div>
-              </article>
-            ))}
+          <div className="section-heading"><h2>Live Trip Analytics</h2><span>Refreshes every 15 seconds</span></div>
+          <div className="analytics-card">
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart data={analytics}>
+                <defs>
+                  <linearGradient id="tripGradient" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="5%" stopColor="#16a085" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#16a085" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="expenseGradient" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(value) => value.slice(5)} />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Area type="monotone" dataKey="tripsCreated" name="Trips created" stroke="#16a085" fill="url(#tripGradient)" />
+                <Area type="monotone" dataKey="expensesAdded" name="Expenses added" stroke="#4f46e5" fill="url(#expenseGradient)" />
+              </AreaChart>
+            </ResponsiveContainer>
+            <div className="activity-strip">
+              {activity.length ? activity.map((item) => <span key={item._id}>{item.message}</span>) : <span>No recent activity yet.</span>}
+            </div>
           </div>
 
           <div className="section-heading"><h2>Recent Trips</h2><Link to="/trips">View all</Link></div>

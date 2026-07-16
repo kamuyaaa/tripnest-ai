@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Info, Mail, Plane, Send, ShieldCheck } from 'lucide-react';
 import http from '../api/http.js';
 
 export default function ForgotPassword() {
+  const location = useLocation();
+  const token = new URLSearchParams(location.search).get('token');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -14,7 +17,9 @@ export default function ForgotPassword() {
     setMessage('');
 
     try {
-      const response = await http.post('/auth/forgot-password', { email });
+      const response = token
+        ? await http.post('/auth/reset-password', { token, password })
+        : await http.post('/auth/forgot-password', { email });
       setMessage(response.data.message);
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not send reset link');
@@ -34,11 +39,15 @@ export default function ForgotPassword() {
         <form className="auth-card" onSubmit={handleSubmit}>
           <div className="auth-icon"><Mail size={42} /></div>
           <h2>Reset Your Password</h2>
-          <p>Enter the email address associated with your account.</p>
-          <label className="input-icon"><Mail size={20} /><input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="Enter your email address" required /></label>
+          <p>{token ? 'Create a new password for your account.' : 'Enter the email address associated with your account.'}</p>
+          {token ? (
+            <label className="input-icon"><ShieldCheck size={20} /><input value={password} onChange={(event) => setPassword(event.target.value)} type="password" placeholder="New password" required /></label>
+          ) : (
+            <label className="input-icon"><Mail size={20} /><input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="Enter your email address" required /></label>
+          )}
           {error && <p className="error-text">{error}</p>}
           {message && <p className="success-text">{message}</p>}
-          <button type="submit"><Send size={18} /> Send Reset Link</button>
+          <button type="submit"><Send size={18} /> {token ? 'Reset Password' : 'Send Reset Link'}</button>
           <div className="info-callout"><Info size={24} /><span><strong>What happens next?</strong> We’ll email a secure link if the account exists. Check your inbox and spam folder.</span></div>
           <p className="auth-switch"><Link to="/login">Back to Sign In</Link></p>
         </form>

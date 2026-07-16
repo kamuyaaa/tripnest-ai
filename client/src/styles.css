@@ -464,6 +464,93 @@ label {
 .error-text { color: #c2410c; font-weight: 800; }
 .status-text { color: #526079; }
 
+.visually-hidden {
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+}
+
+.crop-page {
+  background: #101827;
+  color: #fff;
+  inset: 0;
+  position: fixed;
+  z-index: 100;
+}
+
+.crop-topbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+
+.crop-topbar h2 { margin: 0; }
+.crop-stage { height: calc(100vh - 160px); position: relative; }
+.zoom-control { color: #fff; display: grid; gap: 0.5rem; margin: 0 auto; max-width: 420px; padding: 1rem; }
+
+.analytics-card {
+  background: #fff;
+  border: 1px solid #e7edf5;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.activity-strip {
+  border-top: 1px solid #e7edf5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.activity-strip span {
+  background: #f1f8f7;
+  border-radius: 999px;
+  color: #25645f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 0.45rem 0.75rem;
+}
+
+.admin-auth { background: #eef7f5; min-height: 100vh; }
+.auth-icon { align-items: center; background: #e0f7f3; border-radius: 999px; color: #0ea5a3; display: inline-flex; height: 58px; justify-content: center; width: 58px; }
+.compact-stats { margin-bottom: 1.2rem; }
+.admin-grid { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) 360px; }
+.admin-search { align-items: center; display: flex; gap: 0.7rem; margin-bottom: 1rem; }
+.admin-search input { flex: 1; }
+.admin-table { display: grid; gap: 0.7rem; }
+.admin-row { align-items: center; border: 1px solid #e7edf5; border-radius: 8px; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr) 120px 130px 46px; padding: 0.8rem; }
+.admin-row div { display: grid; gap: 0.2rem; }
+.admin-row span { color: #526079; font-size: 0.86rem; }
+.danger { border-color: #fecaca; color: #dc2626; }
+.admin-credentials { margin-bottom: 1.2rem; }
+
+.share-card {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.2rem;
+}
+
+.share-card img { border: 1px solid #e7edf5; border-radius: 8px; height: 132px; width: 132px; }
+.inline-form { align-items: center; display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.inline-form input, .inline-form select { min-width: 180px; width: auto; }
+.expense-panel { margin-top: 1.2rem; }
+.expense-grid { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; margin-top: 1rem; }
+.expense-grid p { background: #f8fafc; border-radius: 8px; margin: 0 0 0.5rem; padding: 0.7rem; }
+.join-trip-page { display: grid; min-height: 60vh; place-items: center; }
+.join-card { max-width: 520px; text-align: center; }
+.spin-icon { animation: spin 1s linear infinite; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 1180px) {
   .dashboard-shell { grid-template-columns: 92px minmax(0, 1fr); }
   .sidebar { padding: 1.2rem 0.9rem; }
@@ -473,7 +560,7 @@ label {
   .auth-split { grid-template-columns: 1fr; }
   .auth-visual { min-height: 520px; }
   .recommendation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .insight-strip, .destination-detail-grid, .profile-grid, .settings-grid, .budget-grid { grid-template-columns: 1fr; }
+  .insight-strip, .destination-detail-grid, .profile-grid, .settings-grid, .budget-grid, .admin-grid { grid-template-columns: 1fr; }
   .right-column, .trip-detail-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -481,7 +568,8 @@ label {
   .workspace-topbar { align-items: stretch; flex-wrap: wrap; padding: 1rem 1rem 0; }
   .search-box { order: 3; width: 100%; max-width: none; }
   .workspace-content { padding: 1rem; }
-  .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards { grid-template-columns: 1fr; }
+  .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards, .admin-row, .expense-grid { grid-template-columns: 1fr; }
+  .share-card { align-items: flex-start; flex-direction: column; }
   .recommendation-grid, .guide-grid, .profile-info-grid, .two-column-list, .destination-gallery, .why-card, .insight-strip { grid-template-columns: 1fr; }
   .destination-gallery .gallery-main { height: 260px; }
   .settings-row { grid-template-columns: 52px minmax(0, 1fr); }

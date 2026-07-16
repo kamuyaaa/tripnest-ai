@@ -59,6 +59,15 @@ const tripSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    members: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        email: { type: String, default: '', lowercase: true, trim: true },
+        role: { type: String, enum: ['owner', 'editor', 'viewer'], default: 'viewer' },
+        status: { type: String, enum: ['invited', 'joined'], default: 'invited' },
+        joinedAt: { type: Date, default: null },
+      },
+    ],
     inviteCode: {
       type: String,
       unique: true,
