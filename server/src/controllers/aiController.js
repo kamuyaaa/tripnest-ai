@@ -1,7 +1,6 @@
 import OpenAI from 'openai';
 import { logActivity } from '../services/activityService.js';
-
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+import { getDestinationImage } from '../services/imageService.js';
 
 export async function generateItinerary(req, res, next) {
   try {
@@ -11,9 +10,11 @@ export async function generateItinerary(req, res, next) {
       return res.status(400).json({ message: 'Destination, start date, and end date are required' });
     }
 
-    if (!openai) {
+    if (!process.env.OPENAI_API_KEY) {
       return res.status(503).json({ message: 'OpenAI API key is not configured' });
     }
+
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
     const response = await openai.responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
@@ -64,8 +65,9 @@ export async function generateItinerary(req, res, next) {
     });
 
     const itinerary = JSON.parse(response.output_text);
+    const image = await getDestinationImage(destination);
     await logActivity({ actor: req.user._id, type: 'ai_itinerary_generated', message: `Generated itinerary for ${destination}` });
-    res.json({ itinerary });
+    res.json({ itinerary, image });
   } catch (error) {
     next(error);
   }

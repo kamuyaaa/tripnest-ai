@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import { logActivity } from '../services/activityService.js';
 import { convertMoneyFields } from '../services/currencyService.js';
+import { getDestinationImage } from '../services/imageService.js';
 import { normalizeCurrency } from '../utils/currencies.js';
 
 async function withDisplayBudget(trip, userCurrency) {
@@ -67,25 +68,14 @@ export async function searchTripMedia(req, res) {
     return res.status(400).json({ message: 'Search query is required' });
   }
 
-  const encodedQuery = encodeURIComponent(query);
+  const image = await getDestinationImage(query);
 
   res.json({
     location: {
       name: query,
       provider: 'manual',
     },
-    image: {
-      url: `https://source.unsplash.com/1200x800/?${encodedQuery},travel`,
-      alt: `${query} travel photo`,
-      source: 'unsplash-source',
-      sourceId: encodedQuery,
-      photographer: '',
-      metadata: {
-        width: 1200,
-        height: 800,
-        color: '',
-      },
-    },
+    image,
   });
 }
 
