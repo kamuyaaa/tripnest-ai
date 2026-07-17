@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import PageTitle from '../components/PageTitle.jsx';
 import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { destinationImages } from '../data/sampleTrips.js';
 import { currencies, formatCurrency } from '../utils/currency.js';
 
 export default function CreateTrip() {
@@ -43,6 +42,12 @@ export default function CreateTrip() {
         budget: Number(formData.budget || 0),
         currency: formData.currency,
         groupSize: Number(formData.groupSize || 1),
+        aiEnabled: formData.aiEnabled,
+        preferences: {
+          travelerType: formData.travelerType,
+          travelStyle: formData.travelStyle,
+          interests: formData.interests.split(',').map((item) => item.trim()).filter(Boolean),
+        },
         location: {
           name: `${formData.destination}${formData.country ? `, ${formData.country}` : ''}`,
           latitude: formData.latitude ? Number(formData.latitude) : null,
@@ -101,7 +106,7 @@ export default function CreateTrip() {
 
         <aside className="preview-card">
           <h2><Eye size={20} /> Trip Preview</h2>
-          <div className="preview-image"><img src={formData.imageUrl || destinationImages.switzerland} alt="Trip preview" /><button type="button" aria-label="Change image" onClick={suggestMedia}><Camera size={20} /></button></div>
+          <div className="preview-image">{formData.imageUrl ? <img src={formData.imageUrl} alt="Trip preview" /> : <div className="image-fallback">Destination photo will appear here</div>}<button type="button" aria-label="Change image" onClick={suggestMedia}><Camera size={20} /></button></div>
           <h3>{formData.tripName || 'Your adventure awaits!'}</h3>
           <p>{formData.destination ? 'Review your trip summary before creating the plan.' : 'Fill in the details to see your trip summary here.'}</p>
           <SummaryRow icon={MapPin} label="Destination" value={formData.destination || '-'} />

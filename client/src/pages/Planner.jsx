@@ -1,27 +1,13 @@
 import { CalendarPlus, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import http from '../api/http.js';
 import PageTitle from '../components/PageTitle.jsx';
-import { itineraryDays } from '../data/sampleTrips.js';
 
 export default function Planner() {
-  return (
-    <section>
-      <PageTitle icon={Sparkles} title="AI Itinerary Planner" subtitle="Review and refine an AI-optimized trip plan." actions={<Link className="primary-action" to="/trips/new"><CalendarPlus size={18} /> Create Trip</Link>} />
-      <div className="trip-detail-main">
-        <div className="map-section">
-          <h2>AI-Optimized Itinerary</h2>
-          <p>Smartly planned route with the best places, times, and experiences.</p>
-          <div className="timeline-list">
-            {itineraryDays.map((day) => (
-              <article key={day.day}>
-                <span>Day {day.day}</span>
-                <div><h3>{day.title}</h3><p>{day.location}</p></div>
-                <img src={day.image} alt={day.title} />
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  const [trips, setTrips] = useState([]);
+  useEffect(() => { http.get('/trips').then((response) => setTrips((response.data.trips || []).filter((trip) => trip.itinerary))).catch(() => setTrips([])); }, []);
+  return <section><PageTitle icon={Sparkles} title="AI Itinerary Planner" subtitle="Your generated itineraries appear here." actions={<Link className="primary-action" to="/trips/new"><CalendarPlus size={18} /> Create Trip</Link>} />
+    {trips.length ? <div className="trip-list">{trips.map((trip) => <article className="trip-row" key={trip._id}><div className="trip-row-copy"><h2>{trip.tripName}</h2><p>{trip.itinerary.summary}</p></div><Link className="outline-action" to={`/trips/${trip._id}`}>View Itinerary</Link></article>)}</div> : <p className="status-text">No generated itineraries yet. Create a trip and generate one when you are ready.</p>}
+  </section>;
 }

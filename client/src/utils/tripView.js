@@ -1,7 +1,3 @@
-import { destinationImages } from '../data/sampleTrips.js';
-
-const fallbackImages = Object.values(destinationImages);
-
 export function daysBetween(startDate, endDate) {
   if (!startDate || !endDate) return 1;
   const start = new Date(startDate);
@@ -16,9 +12,9 @@ export function formatTripDateRange(startDate, endDate) {
   return `${formatter.format(new Date(startDate))} - ${formatter.format(new Date(endDate))}`;
 }
 
-export function normalizeTrip(trip, index = 0) {
+export function normalizeTrip(trip) {
   const days = daysBetween(trip.startDate, trip.endDate);
-  const image = trip.coverImage?.url || fallbackImages[index % fallbackImages.length];
+  const image = trip.coverImage?.url || '';
   const status = trip.status === 'planning' ? 'Upcoming' : trip.status?.[0]?.toUpperCase() + trip.status?.slice(1);
 
   return {

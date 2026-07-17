@@ -5,6 +5,7 @@ import { logActivity } from '../services/activityService.js';
 import { convertMoneyFields } from '../services/currencyService.js';
 import { getDestinationImage } from '../services/imageService.js';
 import { normalizeCurrency } from '../utils/currencies.js';
+import { generateItinerary } from '../services/aiService.js';
 
 async function withDisplayBudget(trip, userCurrency) {
   const tripObject = trip.toObject ? trip.toObject() : trip;
@@ -20,12 +21,13 @@ async function withDisplayBudget(trip, userCurrency) {
 
 export async function createTrip(req, res, next) {
   try {
-    const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage } = req.body;
+    const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage, aiEnabled, preferences } = req.body;
 
     if (!tripName || !destination || !startDate || !endDate || budget === undefined || !groupSize) {
       return res.status(400).json({ message: 'All trip fields are required' });
     }
 
+    const destinationImage = await getDestinationImage(`${destination}${country ? ` ${country}` : ''}`);
     const trip = await Trip.create({
       tripName,
       destination,
@@ -35,6 +37,14 @@ export async function createTrip(req, res, next) {
       budget,
       currency: normalizeCurrency(currency || req.user.preferences?.currency || 'KES'),
       groupSize,
+      aiEnabled: aiEnabled !== false,
+      preferences: {
+        travelerType: String(preferences?.travelerType || '').trim(),
+        travelStyle: String(preferences?.travelStyle || '').trim(),
+        interests: Array.isArray(preferences?.interests)
+          ? preferences.interests.map((interest) => String(interest).trim()).filter(Boolean)
+          : [],
+      },
       location: {
         name: location?.name || destination,
         placeId: location?.placeId || '',
@@ -42,12 +52,12 @@ export async function createTrip(req, res, next) {
         longitude: location?.longitude ?? null,
       },
       coverImage: {
-        url: coverImage?.url || '',
-        alt: coverImage?.alt || `${destination} trip photo`,
-        source: coverImage?.source || '',
-        sourceId: coverImage?.sourceId || '',
-        photographer: coverImage?.photographer || '',
-        metadata: coverImage?.metadata || {},
+        url: coverImage?.url || destinationImage?.url || '',
+        alt: coverImage?.alt || destinationImage?.alt || `${destination} trip photo`,
+        source: coverImage?.source || destinationImage?.source || '',
+        sourceId: coverImage?.sourceId || destinationImage?.sourceId || '',
+        photographer: coverImage?.photographer || destinationImage?.photographer || '',
+        metadata: coverImage?.metadata || destinationImage?.metadata || {},
       },
       creator: req.user._id,
       members: [{ user: req.user._id, email: req.user.email, role: 'owner', status: 'joined', joinedAt: new Date() }],
@@ -97,6 +107,40 @@ export async function getTrip(req, res, next) {
     }
 
     res.json({ trip: await withDisplayBudget(trip, req.user.preferences?.currency) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function generateTripItinerary(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] });
+
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+
+    const image = await getDestinationImage(`${trip.destination}${trip.country ? ` ${trip.country}` : ''}`);
+    if (image) {
+      trip.coverImage = image;
+      await trip.save();
+    }
+
+    const itinerary = await generateItinerary({
+      destination: `${trip.destination}${trip.country ? `, ${trip.country}` : ''}`,
+      startDate: trip.startDate.toISOString().slice(0, 10),
+      endDate: trip.endDate.toISOString().slice(0, 10),
+      budget: trip.budget,
+      travelers: trip.groupSize,
+      interests: [trip.preferences?.travelStyle, trip.preferences?.travelerType, ...(trip.preferences?.interests || [])].filter(Boolean),
+    });
+
+    trip.itinerary = itinerary;
+    trip.itineraryGeneratedAt = new Date();
+    await trip.save();
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'ai_itinerary_generated', message: `Generated itinerary for ${trip.destination}` });
+
+    res.json({ itinerary, image: trip.coverImage, generatedAt: trip.itineraryGeneratedAt });
   } catch (error) {
     next(error);
   }

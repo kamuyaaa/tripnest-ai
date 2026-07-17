@@ -1,17 +1,16 @@
-import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus, Sparkles, WalletCards } from 'lucide-react';
+import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { destinationImages, sampleTrips } from '../data/sampleTrips.js';
 import { normalizeTrip } from '../utils/tripView.js';
 
 const stats = [
-  { label: 'Upcoming Trips', value: '2', detail: 'Trips planned', icon: Luggage, tone: 'teal' },
-  { label: 'Total Trips', value: '5', detail: 'Trips taken', icon: Plane, tone: 'blue' },
-  { label: 'Saved Places', value: '18', detail: 'Places bookmarked', icon: Bookmark, tone: 'purple' },
-  { label: 'Days Traveled', value: '32', detail: 'Total days', icon: CalendarDays, tone: 'orange' },
+  { label: 'Upcoming Trips', detail: 'Trips planned', icon: Luggage, tone: 'teal' },
+  { label: 'Total Trips', detail: 'Trips created', icon: Plane, tone: 'blue' },
+  { label: 'Saved Places', detail: 'No saved places yet', icon: Bookmark, tone: 'purple' },
+  { label: 'Days Traveled', detail: 'Across your trips', icon: CalendarDays, tone: 'orange' },
 ];
 
 export default function Dashboard() {
@@ -48,7 +47,7 @@ export default function Dashboard() {
   }, []);
 
   const trips = useMemo(
-    () => (databaseTrips.length ? databaseTrips.map(normalizeTrip) : sampleTrips),
+    () => databaseTrips.map(normalizeTrip),
     [databaseTrips]
   );
   const upcomingTrips = trips.filter((trip) => trip.status !== 'Completed' && trip.status !== 'Cancelled').slice(0, 2);
@@ -111,30 +110,20 @@ export default function Dashboard() {
           <div className="recent-grid">
             {recentTrips.map((trip) => (
               <article className="mini-trip" key={trip.id}>
-                <img src={trip.image} alt={trip.title} />
+                {trip.image ? <img src={trip.image} alt={trip.title} /> : <div className="image-fallback">No destination image</div>}
                 <h3>{trip.title}</h3>
                 <p>{trip.dateRange}</p>
               </article>
-            ))}
+            ))}{!recentTrips.length && <p className="status-text">Your recent trips will appear here.</p>}
           </div>
         </div>
 
         <aside className="right-column">
-          <article className="recommendation-card">
-            <h2><Sparkles size={20} /> AI Recommendation</h2>
-            <div className="recommendation-image" style={{ backgroundImage: `url(${destinationImages.switzerland})` }}>
-              <h3>Switzerland</h3>
-              <p>Perfect for you based on your interests!</p>
-              <button type="button">Explore Now</button>
-            </div>
-          </article>
-
           <article className="quick-actions-card">
             <h2>Quick Actions</h2>
             <Link to="/trips/new"><Plus size={24} /> Create New Trip</Link>
-            <Link to="/recommendations"><Sparkles size={24} /> AI Recommendations</Link>
-            <Link to="/destinations"><Plane size={24} /> Explore Destinations</Link>
-            <Link to="/budget"><WalletCards size={24} /> Budget Calculator</Link>
+            <Link to="/planner"><Briefcase size={24} /> View AI Itineraries</Link>
+            <Link to="/trips"><Plane size={24} /> View My Trips</Link>
           </article>
         </aside>
       </div>

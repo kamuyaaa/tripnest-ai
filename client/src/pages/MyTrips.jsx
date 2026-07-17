@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import http from '../api/http.js';
 import PageTitle from '../components/PageTitle.jsx';
-import { sampleTrips } from '../data/sampleTrips.js';
 import { formatCurrency } from '../utils/currency.js';
 import { normalizeTrip } from '../utils/tripView.js';
 
@@ -28,10 +27,7 @@ export default function MyTrips() {
     loadTrips();
   }, []);
 
-  const trips = useMemo(
-    () => (databaseTrips.length ? databaseTrips.map(normalizeTrip) : sampleTrips),
-    [databaseTrips]
-  );
+  const trips = useMemo(() => databaseTrips.map(normalizeTrip), [databaseTrips]);
 
   return (
     <section>
@@ -52,7 +48,7 @@ export default function MyTrips() {
           {!loading && trips.map((trip) => (
             <article className="trip-row" key={trip.id}>
               <div className="trip-image-wrap">
-                <img src={trip.image} alt={`${trip.title} destination`} />
+                {trip.image ? <img src={trip.image} alt={`${trip.title} destination`} /> : <div className="image-fallback">No destination image</div>}
                 <span className={`status-pill ${trip.status.toLowerCase()}`}>{trip.status}</span>
               </div>
               <div className="trip-row-copy">
@@ -71,6 +67,7 @@ export default function MyTrips() {
             </article>
           ))}
         </div>
+        {!loading && !trips.length && <p className="status-text">No trips yet. Create your first trip to start planning.</p>}
         <div className="list-footer"><span>Showing {trips.length ? `1 to ${trips.length} of ${trips.length}` : '0'} trips</span><span className="pager">‹ <strong>1</strong> ›</span></div>
       </div>
     </section>

@@ -3,6 +3,10 @@ import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import generateToken from '../utils/generateToken.js';
 import { createSecureToken, hashToken } from '../utils/tokens.js';
 import { normalizeCurrency } from '../utils/currencies.js';
+import Trip from '../models/Trip.js';
+import Expense from '../models/Expense.js';
+import Activity from '../models/Activity.js';
+import Report from '../models/Report.js';
 
 function publicUser(user) {
   return {
@@ -312,4 +316,25 @@ export async function verifyEmail(req, res) {
   await user.save();
 
   res.json({ message: 'Email verified successfully' });
+}
+
+export async function deleteAccount(req, res, next) {
+  try {
+    const userId = req.user._id;
+    const ownedTrips = await Trip.find({ creator: userId }).select('_id');
+    const ownedTripIds = ownedTrips.map((trip) => trip._id);
+
+    await Promise.all([
+      Expense.deleteMany({ $or: [{ paidBy: userId }, { trip: { $in: ownedTripIds } }, { 'splits.user': userId }] }),
+      Trip.deleteMany({ _id: { $in: ownedTripIds } }),
+      Trip.updateMany({ _id: { $nin: ownedTripIds } }, { $pull: { members: { user: userId } } }),
+      Activity.deleteMany({ $or: [{ actor: userId }, { trip: { $in: ownedTripIds } }] }),
+      Report.deleteMany({ generatedBy: userId }),
+    ]);
+
+    await User.deleteOne({ _id: userId });
+    res.json({ message: 'Your account and associated data have been deleted.' });
+  } catch (error) {
+    next(error);
+  }
 }

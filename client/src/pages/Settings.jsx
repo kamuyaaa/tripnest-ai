@@ -13,7 +13,8 @@ const staticSettingRows = [
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { user, changePassword, updatePreferences, logout } = useAuth();
+  const { user, changePassword, updatePreferences, deleteAccount, logout } = useAuth();
+  const [deleting, setDeleting] = useState(false);
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -86,6 +87,19 @@ export default function Settings() {
     navigate('/login');
   }
 
+  async function handleDeleteAccount() {
+    if (!window.confirm('Permanently delete your account and all trips you own? This cannot be undone.')) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteAccount();
+      navigate('/register', { replace: true });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not delete your account. Please try again.');
+      setDeleting(false);
+    }
+  }
+
   return (
     <section>
       <div className="screen-title">
@@ -148,7 +162,8 @@ export default function Settings() {
             <h2><AlertTriangle size={20} /> Account</h2>
             <p>Sign out of this device or permanently delete your account and all data.</p>
             <button className="logout-danger" type="button" onClick={handleLogout}><LogOut size={17} /> Logout</button>
-            <button type="button">Delete Account</button>
+            <button type="button" onClick={handleDeleteAccount} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete Account'}</button>
+            {error && <p className="error-text">{error}</p>}
           </article>
         </aside>
       </div>

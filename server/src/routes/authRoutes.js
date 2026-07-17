@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { changePassword, forgotPassword, googleAuth, login, me, register, resetPassword, updateProfile, verifyEmail } from '../controllers/authController.js';
+import { changePassword, deleteAccount, forgotPassword, googleAuth, login, me, register, resetPassword, updateProfile, verifyEmail } from '../controllers/authController.js';
 import requireAuth from '../middleware/auth.js';
 
 const router = Router();
@@ -13,5 +13,6 @@ router.post('/verify-email', verifyEmail);
 router.get('/me', requireAuth, me);
 router.patch('/me', requireAuth, updateProfile);
 router.patch('/password', requireAuth, changePassword);
+router.delete('/me', requireAuth, deleteAccount);
 
 export default router;

@@ -60,6 +60,15 @@ const tripSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    aiEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    preferences: {
+      travelerType: { type: String, default: '' },
+      travelStyle: { type: String, default: '' },
+      interests: [{ type: String, trim: true }],
+    },
     creator: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -83,6 +92,14 @@ const tripSchema = new mongoose.Schema(
       type: String,
       enum: ['planning', 'active', 'completed', 'cancelled'],
       default: 'planning',
+    },
+    itinerary: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+    itineraryGeneratedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }

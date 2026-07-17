@@ -1,22 +1,17 @@
 import {
   Bell,
-  BookOpen,
-  Bookmark,
   Briefcase,
   CalendarPlus,
   ChevronDown,
   Crown,
   LayoutDashboard,
-  MapPin,
   Menu,
   Plane,
   PlusCircle,
   Search,
   Settings,
-  Sparkles,
   LogOut,
   User,
-  WalletCards,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -26,11 +21,6 @@ const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'My Trips', path: '/trips', icon: Briefcase },
   { label: 'Create Trip', path: '/trips/new', icon: PlusCircle },
-  { label: 'AI Recommendations', path: '/recommendations', icon: Sparkles },
-  { label: 'Destinations', path: '/destinations', icon: MapPin },
-  { label: 'Bookmarks', path: '/bookmarks', icon: Bookmark },
-  { label: 'Travel Guide', path: '/guide', icon: BookOpen },
-  { label: 'Budget Planner', path: '/budget', icon: WalletCards },
 ];
 
 export default function AppLayout() {

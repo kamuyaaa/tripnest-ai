@@ -69,13 +69,19 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  async function deleteAccount() {
+    await http.delete('/auth/me');
+    localStorage.removeItem('tripnest_token');
+    setUser(null);
+  }
+
   function logout() {
     localStorage.removeItem('tripnest_token');
     setUser(null);
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, logout }),
+    () => ({ user, loading, register, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, deleteAccount, logout }),
     [user, loading]
   );
 

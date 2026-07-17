@@ -9,7 +9,7 @@ TripNest AI is a full-stack travel planning app for creating trips, inviting mem
 - Trip creation with trip-level currency storage
 - Shareable trip links and QR codes
 - Email invitations and account emails
-- AI itinerary generation with OpenAI
+- AI itinerary generation with Gemini
 - Destination image lookup for AI-generated trips and trip media
 - Multi-currency preferences, conversion, budgets, expenses, debts, and balances
 - Splitwise-style expense splitting
@@ -22,7 +22,7 @@ TripNest AI is a full-stack travel planning app for creating trips, inviting mem
 - Frontend: React, Vite, React Router, Recharts, Lucide icons
 - Backend: Node.js, Express, MongoDB, Mongoose
 - Auth: JWT, bcrypt password hashing
-- AI: OpenAI API
+- AI: Google Gemini API
 - Images: Unsplash API when configured, Unsplash Source fallback in development
 - Email: SMTP through Nodemailer
 - Currency conversion: Exchange-rate API URL configured by environment variable, with fallback rates
@@ -70,8 +70,14 @@ SMTP_USER=apikey-or-username
 SMTP_PASS=replace-with-email-service-secret
 EMAIL_FROM="TripNest AI <no-reply@tripnest.ai>"
 
-OPENAI_API_KEY=sk-proj-replace-with-your-openai-api-key
-OPENAI_MODEL=gpt-4.1-mini
+# AI provider: openrouter (default), openai, or gemini
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=replace-with-your-openrouter-api-key
+OPENROUTER_MODEL=openrouter/free
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash-lite
 UNSPLASH_ACCESS_KEY=replace-with-unsplash-access-key
 ```
 
@@ -80,7 +86,10 @@ UNSPLASH_ACCESS_KEY=replace-with-unsplash-access-key
 - `MONGODB_URI`: Use MongoDB Atlas or a local MongoDB URI.
 - `JWT_SECRET`: Use a long random string in production.
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: These seed an admin authorization credential, not a normal admin login account.
-- `OPENAI_API_KEY`: Required for AI itinerary generation.
+- `AI_PROVIDER`: Choose `openrouter` (default), `openai`, or `gemini`.
+- `OPENROUTER_API_KEY`: Required when `AI_PROVIDER=openrouter`. Create this secret in OpenRouter and keep it only in `server/.env` or your deployment's secret manager.
+- `OPENROUTER_MODEL`: Defaults to `openrouter/free`, which routes to an available free OpenRouter model. Set a particular `:free` model ID if you need fixed model behavior.
+- `OPENAI_API_KEY` / `GEMINI_API_KEY`: Required only when switching to those optional providers.
 - `UNSPLASH_ACCESS_KEY`: Optional but recommended. Without it, the app falls back to no-key Unsplash Source image URLs.
 - `SMTP_*`: Required for real email delivery. If SMTP is not configured, email sending is skipped gracefully.
 - `EXCHANGE_RATE_API_URL`: Must support `{base}` and `{target}` placeholders, or keep the default exchangerate.host URL.
@@ -156,16 +165,23 @@ Seeded credentials are only used to authorize admin creation. They are not used 
 
 ## AI Itinerary and Destination Images
 
-The AI endpoint is:
+Trip itinerary generation uses the configured provider through `server/src/services/aiService.js`. The frontend keeps using the existing endpoint:
 
 ```text
-POST /api/ai/itinerary
+POST /api/trips/:id/itinerary
 ```
 
-It returns:
+It saves and returns a structured itinerary with daily morning, afternoon, and evening activities, restaurants, daily budget guidance, travel times, and tips.
 
-- `itinerary`: day-by-day AI travel plan
-- `image`: relevant destination image metadata
+### OpenRouter setup
+
+1. Create an OpenRouter API key.
+2. Copy `server/.env.example` to `server/.env` if you have not already.
+3. Set `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and optionally `OPENROUTER_MODEL`.
+4. From `server`, run `npm install` (the OpenAI SDK is included as the OpenRouter-compatible client).
+5. Restart the backend. Generate or regenerate an itinerary from an existing trip; no frontend change is required.
+
+The default `openrouter/free` model router selects from currently available free models. Free availability and rate limits can vary; pin a specific OpenRouter `:free` model in `OPENROUTER_MODEL` if needed.
 
 Image lookup behavior:
 
@@ -227,7 +243,7 @@ Email is used for:
 - Set a strong `JWT_SECRET`.
 - Set real `CLIENT_URL`.
 - Set real SMTP credentials.
-- Set `OPENAI_API_KEY`.
+- Set `AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY`.
 - Set `UNSPLASH_ACCESS_KEY`.
 - Set secure seed admin credentials, then create a personal admin account.
 - Store all production secrets in the hosting provider, not in Git.
