@@ -25,6 +25,8 @@ export default function CreateTrip() {
   const [error, setError] = useState('');
   const [locationSuggestions, setLocationSuggestions] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [isDestinationFocused, setIsDestinationFocused] = useState(false);
+  const [isSearchingLocations, setIsSearchingLocations] = useState(false);
   const today = todayDate();
 
   const duration = useMemo(() => {
@@ -44,9 +46,10 @@ export default function CreateTrip() {
   function toggleChoice(field, value) { setFormData((current) => ({ ...current, [field]: current[field].includes(value) ? current[field].filter((item) => item !== value) : [...current[field], value] })); }
 
   useEffect(() => {
-    if (!formData.country || formData.destination.trim().length < 2 || selectedLocation) { setLocationSuggestions([]); return; }
+    if (!formData.country || formData.destination.trim().length < 2 || selectedLocation) { setLocationSuggestions([]); setIsSearchingLocations(false); return; }
     const timeout = window.setTimeout(async () => {
-      try { const response = await http.get('/trips/locations/search', { params: { query: formData.destination.trim(), country: formData.country } }); setLocationSuggestions(response.data.locations || []); } catch { setLocationSuggestions([]); }
+      setIsSearchingLocations(true);
+      try { const response = await http.get('/trips/locations/search', { params: { query: formData.destination.trim(), country: formData.country } }); setLocationSuggestions(response.data.locations || []); } catch { setLocationSuggestions([]); } finally { setIsSearchingLocations(false); }
     }, 300);
     return () => window.clearTimeout(timeout);
   }, [formData.country, formData.destination, selectedLocation]);
@@ -101,7 +104,7 @@ export default function CreateTrip() {
         <form className="builder-card" onSubmit={handleSubmit}>
           <FormSection number="1" title="Basic Information" />
           <label>Trip Title<input name="tripName" placeholder="e.g. Summer Vacation in Bali" value={formData.tripName} onChange={updateField} required /></label>
-          <div className="form-row"><label>Country<select name="country" value={formData.country} onChange={updateField} required><option value="">Select country</option>{countries.map((country) => <option key={country.code} value={country.name}>{country.name}</option>)}</select></label><label className="destination-field">Destination<input name="destination" autoComplete="off" placeholder={formData.country ? `Search a city or place in ${formData.country}` : 'Choose a country first'} value={formData.destination} onChange={updateField} disabled={!formData.country} required />{locationSuggestions.length > 0 && <div className="location-suggestions">{locationSuggestions.map((location) => <button type="button" key={location.placeId} onClick={() => { setSelectedLocation(location); setFormData((current) => ({ ...current, destination: location.name })); setLocationSuggestions([]); }}>{location.name}{location.region ? `, ${location.region}` : ''}</button>)}</div>}{formData.destination && selectedLocation && <small className="location-confirmed">Verified in {selectedLocation.country}</small>}</label></div>
+          <div className="form-row"><label>Country<select name="country" value={formData.country} onChange={updateField} required><option value="">Select country</option>{countries.map((country) => <option key={country.code} value={country.name}>{country.name}</option>)}</select></label><label className="destination-field">Destination city or town<input name="destination" autoComplete="off" placeholder={formData.country ? `Start typing a city in ${formData.country}` : 'Choose a country first'} value={formData.destination} onChange={updateField} onFocus={() => setIsDestinationFocused(true)} onBlur={() => window.setTimeout(() => setIsDestinationFocused(false), 150)} disabled={!formData.country} required />{isDestinationFocused && formData.country && !selectedLocation && <div className="location-suggestions">{formData.destination.trim().length < 2 ? <p>Type at least 2 letters to see verified cities and towns in {formData.country}.</p> : isSearchingLocations ? <p>Searching {formData.country}...</p> : locationSuggestions.length > 0 ? locationSuggestions.map((location) => <button type="button" key={location.placeId} onClick={() => { setSelectedLocation(location); setFormData((current) => ({ ...current, destination: location.name })); setLocationSuggestions([]); }}>{location.name}{location.region ? `, ${location.region}` : ''}</button>) : <p>No matching city or town found in {formData.country}.</p>}</div>}{formData.destination && selectedLocation && <small className="location-confirmed">Verified in {selectedLocation.country}</small>}</label></div>
           <FormSection number="2" title="Travel Dates" />
           <div className="form-row"><label>Start Date<input name="startDate" type="date" min={today} value={formData.startDate} onChange={updateField} required /></label><label>End Date<input name="endDate" type="date" min={formData.startDate || today} value={formData.endDate} onChange={updateField} required /></label></div>
           <FormSection number="3" title="Travelers" />
