@@ -8,6 +8,6 @@ export default async function connectDatabase() {
   }
 
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri);
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   console.log('MongoDB connected');
 }

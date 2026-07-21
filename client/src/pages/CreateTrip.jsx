@@ -1,7 +1,8 @@
 import { Briefcase, Calendar, Eye, Globe2, Lightbulb, MapPin, Star, Users, WalletCards } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageTitle from '../components/PageTitle.jsx';
+import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { currencies, formatCurrency } from '../utils/currency.js';
 
@@ -22,6 +23,8 @@ export default function CreateTrip() {
     tripName: '', destination: '', country: '', startDate: '', endDate: '', budget: '', groupSize: '1', travelerType: 'Friends', travelStyle: [], interests: [], aiEnabled: true, currency: user?.preferences?.currency || 'KES',
   });
   const [error, setError] = useState('');
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const today = todayDate();
 
   const duration = useMemo(() => {
@@ -35,8 +38,18 @@ export default function CreateTrip() {
   function updateField(event) {
     const { name, value, type, checked } = event.target;
     setFormData((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+    if (name === 'country') { setSelectedLocation(null); setLocationSuggestions([]); setFormData((current) => ({ ...current, destination: '', country: value })); }
+    if (name === 'destination') setSelectedLocation(null);
   }
   function toggleChoice(field, value) { setFormData((current) => ({ ...current, [field]: current[field].includes(value) ? current[field].filter((item) => item !== value) : [...current[field], value] })); }
+
+  useEffect(() => {
+    if (!formData.country || formData.destination.trim().length < 2 || selectedLocation) { setLocationSuggestions([]); return; }
+    const timeout = window.setTimeout(async () => {
+      try { const response = await http.get('/trips/locations/search', { params: { query: formData.destination.trim(), country: formData.country } }); setLocationSuggestions(response.data.locations || []); } catch { setLocationSuggestions([]); }
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [formData.country, formData.destination, selectedLocation]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -51,9 +64,7 @@ export default function CreateTrip() {
       return;
     }
     if (!formData.country) { setError('Choose a country before entering a destination.'); return; }
-    const destinationLower = formData.destination.toLowerCase();
-    const mentionedCountry = countries.find((country) => destinationLower.includes(country.name.toLowerCase()));
-    if (mentionedCountry) { setError('Enter only the city or destination. Choose its country from the country menu.'); return; }
+    if (!selectedLocation) { setError(`Choose a verified destination in ${formData.country} from the suggestions.`); return; }
 
     try {
       await http.post('/trips', {
@@ -69,8 +80,9 @@ export default function CreateTrip() {
         preferences: {
           travelerType: formData.travelerType,
           travelStyle: formData.travelStyle.join(', '),
-          interests: formData.interests,
-        },
+        interests: formData.interests,
+      },
+      location: selectedLocation,
       });
       navigate('/trips');
     } catch (requestError) {
@@ -85,7 +97,7 @@ export default function CreateTrip() {
         <form className="builder-card" onSubmit={handleSubmit}>
           <FormSection number="1" title="Basic Information" />
           <label>Trip Title<input name="tripName" placeholder="e.g. Summer Vacation in Bali" value={formData.tripName} onChange={updateField} required /></label>
-          <div className="form-row"><label>Country<select name="country" value={formData.country} onChange={updateField} required><option value="">Select country</option>{countries.map((country) => <option key={country.code} value={country.name}>{country.name}</option>)}</select></label><label>Destination<input name="destination" placeholder={formData.country ? `City or place in ${formData.country}` : 'Choose a country first'} value={formData.destination} onChange={updateField} disabled={!formData.country} required /></label></div>
+          <div className="form-row"><label>Country<select name="country" value={formData.country} onChange={updateField} required><option value="">Select country</option>{countries.map((country) => <option key={country.code} value={country.name}>{country.name}</option>)}</select></label><label className="destination-field">Destination<input name="destination" autoComplete="off" placeholder={formData.country ? `Search a city or place in ${formData.country}` : 'Choose a country first'} value={formData.destination} onChange={updateField} disabled={!formData.country} required />{locationSuggestions.length > 0 && <div className="location-suggestions">{locationSuggestions.map((location) => <button type="button" key={location.placeId} onClick={() => { setSelectedLocation(location); setFormData((current) => ({ ...current, destination: location.name })); setLocationSuggestions([]); }}>{location.name}{location.region ? `, ${location.region}` : ''}</button>)}</div>}{formData.destination && selectedLocation && <small className="location-confirmed">Verified in {selectedLocation.country}</small>}</label></div>
           <FormSection number="2" title="Travel Dates" />
           <div className="form-row"><label>Start Date<input name="startDate" type="date" min={today} value={formData.startDate} onChange={updateField} required /></label><label>End Date<input name="endDate" type="date" min={formData.startDate || today} value={formData.endDate} onChange={updateField} required /></label></div>
           <FormSection number="3" title="Travelers" />

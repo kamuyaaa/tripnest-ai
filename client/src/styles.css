@@ -739,3 +739,9 @@ label {
   .otp-row { gap: 0.45rem; }
   .otp-row input { height: 54px; }
 }
+
+.destination-field { position: relative; }
+.location-suggestions { background: #fff; border: 1px solid #d9e2ee; border-radius: 10px; box-shadow: 0 12px 28px rgba(17, 27, 52, 0.14); display: grid; left: 0; max-height: 210px; overflow-y: auto; position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 10; }
+.location-suggestions button { background: #fff; border: 0; border-bottom: 1px solid #edf1f6; color: #263550; padding: 0.7rem 0.8rem; text-align: left; }
+.location-suggestions button:hover { background: #e9faf8; color: #087f8c; }
+.location-confirmed { color: #087f8c; font-weight: 750; }

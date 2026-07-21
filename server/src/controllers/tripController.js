@@ -44,6 +44,9 @@ export async function createTrip(req, res, next) {
     if (!tripName || !destination || !country || !startDate || !endDate || budget === undefined || !groupSize) {
       return res.status(400).json({ message: 'All trip fields are required' });
     }
+    if (!location?.placeId || String(location.country || '').toLowerCase() !== String(country).toLowerCase()) {
+      return res.status(400).json({ message: 'Choose a verified destination from the selected country.' });
+    }
 
     const parsedStartDate = parseDateOnly(startDate);
     const parsedEndDate = parseDateOnly(endDate);
@@ -142,6 +145,27 @@ export async function getTrip(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function searchTripLocations(req, res, next) {
+  try {
+    const query = String(req.query.query || '').trim();
+    const country = String(req.query.country || '').trim();
+    if (!query || !country) return res.status(400).json({ message: 'Destination and country are required.' });
+
+    const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=en&format=json`);
+    if (!response.ok) throw new Error(`Location service responded with ${response.status}`);
+    const data = await response.json();
+    const locations = (data.results || []).filter((item) => String(item.country || '').toLowerCase() === country.toLowerCase()).map((item) => ({
+      name: item.name,
+      country: item.country,
+      region: item.admin1 || '',
+      latitude: item.latitude,
+      longitude: item.longitude,
+      placeId: `${item.id}`,
+    }));
+    res.json({ locations });
+  } catch (error) { next(error); }
 }
 
 export async function deleteTrip(req, res, next) {
