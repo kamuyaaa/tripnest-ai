@@ -207,9 +207,19 @@ function memberName(userId, members) {
 }
 
 function DayItineraryCard({ day, destination }) {
-  const activity = day.places?.[0] || day.activities?.[0] || day.title || destination;
-  const imageUrl = `https://source.unsplash.com/900x600/?${encodeURIComponent(`${destination} ${activity}`.replace(/[^\w\s,-]/g, ' ').slice(0, 100))}`;
-  return <article className="day-itinerary-card"><img src={imageUrl} alt={`${day.title || `Day ${day.day}`} activity`} /><div className="day-number">Day {day.day}</div><div className="day-itinerary-content"><h3>{day.title || `Discover ${destination}`}</h3><p className="day-activities">{day.activities?.join(' · ')}</p><div className="day-details">{day.places?.length > 0 && <p><strong>Places</strong>{day.places.join(', ')}</p>}{day.restaurants?.length > 0 && <p><strong>Food</strong>{day.restaurants.join(', ')}</p>}{day.estimatedDailyBudget && <p><strong>Budget</strong>{day.estimatedDailyBudget}</p>}</div>{day.tips?.length > 0 && <p className="day-tip">{day.tips.join(' ')}</p>}</div></article>;
+  const imageUrl = itineraryImageUrl(day, destination);
+  return <article className="day-itinerary-card"><img src={imageUrl} alt={`${day.title || `Day ${day.day}`} activity`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = itineraryImageUrl({}, destination); }} /><div className="day-number">Day {day.day}</div><div className="day-itinerary-content"><h3>{day.title || `Discover ${destination}`}</h3><p className="day-activities">{day.activities?.join(' · ')}</p><div className="day-details">{day.places?.length > 0 && <p><strong>Places</strong>{day.places.join(', ')}</p>}{day.restaurants?.length > 0 && <p><strong>Food</strong>{day.restaurants.join(', ')}</p>}{day.estimatedDailyBudget && <p><strong>Budget</strong>{day.estimatedDailyBudget}</p>}</div>{day.tips?.length > 0 && <p className="day-tip">{day.tips.join(' ')}</p>}</div></article>;
+}
+
+function itineraryImageUrl(day, destination) {
+  const details = `${day.title || ''} ${(day.activities || []).join(' ')} ${(day.places || []).join(' ')} ${destination || ''}`.toLowerCase();
+  let photoId = '1500534623283-312aade485b7';
+  if (/beach|ocean|coast|island|div|shark|boat|water/.test(details)) photoId = '1507525428034-b723cf961d3e';
+  else if (/wine|food|restaurant|market|cook|dining/.test(details)) photoId = '1473973266408-ed4e27abdd47';
+  else if (/safari|wildlife|animal|reserve|national park/.test(details)) photoId = '1535338454770-8be927b5a00b';
+  else if (/museum|city|urban|nightlife|architecture/.test(details)) photoId = '1444723121867-7a241cacace9';
+  else if (/hike|mountain|trail|cable car|adventure/.test(details)) photoId = '1464822759023-fed622ff2c3b';
+  return `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=900&q=80`;
 }
 
 function ExpensePanel({ expenses, form, setForm, joinedMembers, toggleParticipant, onSubmit, actionBusy, onDelete, currentUserId, onRequestSettlement, onAcceptSettlement, currency }) {
