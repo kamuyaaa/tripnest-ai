@@ -10,6 +10,7 @@ import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import JoinTrip from './pages/JoinTrip.jsx';
 import MyTrips from './pages/MyTrips.jsx';
+import Onboarding from './pages/Onboarding.jsx';
 import Planner from './pages/Planner.jsx';
 import Profile from './pages/Profile.jsx';
 import Register from './pages/Register.jsx';
@@ -37,10 +38,12 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={user?.onboardingCompleted ? <Dashboard /> : <Navigate to="/onboarding" replace />} />
+        <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/trips" element={<MyTrips />} />
         <Route path="/trips/new" element={<CreateTrip />} />
         <Route path="/trips/:tripId" element={<TripDetail />} />
+        <Route path="/trips/:tripId/active" element={<TripDetail />} />
         <Route path="/trips/join/:inviteCode" element={<JoinTrip />} />
         <Route path="/planner" element={<Planner />} />
         <Route path="/profile" element={<Profile />} />

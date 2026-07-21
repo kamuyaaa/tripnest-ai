@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 export default function Register() {
   const navigate = useNavigate();
   const { register, loginWithGoogle } = useAuth();
-  const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', country: '' });
+  const [formData, setFormData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', country: '', theme: 'light' });
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -29,6 +29,7 @@ export default function Register() {
         email: formData.email,
         password: formData.password,
         country: formData.country,
+        theme: formData.theme,
       });
       navigate('/verify-email', { state: { email: formData.email } });
     } catch (requestError) {
@@ -104,6 +105,7 @@ export default function Register() {
           </label>
           <label className="input-icon"><Lock size={20} /><input name="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder="Confirm Password" value={formData.confirmPassword} onChange={updateField} required /></label>
           <label className="input-icon"><Globe2 size={20} /><select name="country" value={formData.country} onChange={updateField} required><option value="">Country</option><option>Kenya</option><option>Malaysia</option><option>United States</option><option>United Kingdom</option><option>Canada</option></select></label>
+          <div className="theme-picker"><span>Choose your theme</span><div>{[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'ocean', label: 'Ocean' }, { value: 'sunset', label: 'Sunset' }].map((theme) => <button className={`theme-option ${theme.value}${formData.theme === theme.value ? ' selected' : ''}`} type="button" key={theme.value} onClick={() => setFormData((current) => ({ ...current, theme: theme.value }))}>{theme.label}</button>)}</div></div>
           <label className="check-row"><input type="checkbox" required /> I agree to the Terms & Conditions and Privacy Policy</label>
           {error && <p className="error-text">{error}</p>}
           <button type="submit">Create Account</button>

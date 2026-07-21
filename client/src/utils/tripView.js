@@ -34,6 +34,7 @@ export function normalizeTrip(trip) {
     budget: trip.budget || 0,
     currency: trip.currency || 'KES',
     displayBudget: trip.displayBudget,
+    members: trip.members || [],
     action: 'View Itinerary',
     raw: trip,
   };

@@ -67,6 +67,19 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    travelPreferences: {
+      styles: [{ type: String, trim: true }],
+      interests: [{ type: String, trim: true }],
+      preferredAirlines: [{ type: String, trim: true }],
+      preferredHotels: [{ type: String, trim: true }],
+    },
+    passport: {
+      number: { type: String, default: '' },
+      issueDate: { type: String, default: '' },
+      expiryDate: { type: String, default: '' },
+    },
+    documents: [{ name: { type: String, trim: true }, url: { type: String, trim: true } }],
+    onboardingCompleted: { type: Boolean, default: false },
     preferences: {
       theme: { type: String, default: 'light' },
       language: { type: String, default: 'English' },

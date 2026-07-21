@@ -101,6 +101,15 @@ const tripSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    itineraryApprovedAt: { type: Date, default: null },
+    itineraryApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    startedAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    itineraryVotes: [{
+      user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      vote: { type: String, enum: ['approve', 'request_changes'] },
+      createdAt: { type: Date, default: Date.now },
+    }],
   },
   { timestamps: true }
 );

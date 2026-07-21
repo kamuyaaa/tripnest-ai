@@ -13,9 +13,10 @@ import {
   LogOut,
   User,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import http from '../api/http.js';
 
 const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -27,12 +28,56 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
-  const profilePhoto = user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80';
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [tripSearch, setTripSearch] = useState('');
+  const profilePhoto = user?.profilePicture;
   const visibleNavItems = user?.role === 'admin' ? [...navItems, { label: 'Admin', path: '/admin', icon: Crown }] : navItems;
 
   function handleLogout() {
     logout();
     navigate('/login');
+  }
+
+  function submitTripSearch(event) {
+    event.preventDefault();
+    navigate(`/trips${tripSearch.trim() ? `?search=${encodeURIComponent(tripSearch.trim())}` : ''}`);
+  }
+
+  async function loadNotifications() {
+    try {
+      const response = await http.get('/notifications');
+      setNotifications(response.data.notifications || []);
+      setUnreadCount(response.data.unreadCount || 0);
+    } catch (_error) { /* Notifications should not block the application shell. */ }
+  }
+
+  useEffect(() => {
+    loadNotifications();
+    const interval = window.setInterval(loadNotifications, 15000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  async function markNotificationRead(id) {
+    await http.patch(`/notifications/${id}/read`).catch(() => {});
+    await loadNotifications();
+  }
+
+  async function markAllNotificationsRead() {
+    await http.patch('/notifications/read-all').catch(() => {});
+    await loadNotifications();
+  }
+
+  async function respondToSettlement(notification, action) {
+    const tripId = notification.trip?._id || notification.trip;
+    const settlementId = notification.metadata?.settlementId;
+    if (!tripId || !settlementId) return;
+    try {
+      await http.patch(`/trips/${tripId}/settlements/${settlementId}/${action}`);
+      await http.patch(`/notifications/${notification._id}/read`);
+      await loadNotifications();
+    } catch (_error) { /* The request may already have been handled in another session. */ }
   }
 
   return (
@@ -68,18 +113,25 @@ export default function AppLayout() {
 
       <div className="workspace">
         <header className="workspace-topbar">
-          <div className="search-box">
+          <form className="search-box" onSubmit={submitTripSearch}>
             <Search size={19} />
-            <input placeholder="Search destinations, trips..." />
-            <Search size={19} />
-          </div>
-          <button className="icon-button" type="button" aria-label="Notifications">
+            <input value={tripSearch} onChange={(event) => setTripSearch(event.target.value)} placeholder="Search destinations, trips..." aria-label="Search trips" />
+            <button type="submit" aria-label="Search trips"><Search size={19} /></button>
+          </form>
+          <button className="icon-button notification-trigger" type="button" aria-label="Notifications" onClick={() => setNotificationsOpen((open) => !open)}>
             <Bell size={22} />
-            <span className="notify-dot" />
+            {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
+          {notificationsOpen && <div className="notification-panel">
+            <div className="notification-panel-head"><strong>Notifications</strong><button type="button" onClick={markAllNotificationsRead} disabled={!unreadCount}>Mark all read</button></div>
+            {notifications.length ? notifications.map((notification) => {
+              const isSettlementRequest = notification.type === 'debt_settlement_requested' && notification.metadata?.settlementId;
+              return <div className={`notification-item${notification.readAt ? '' : ' unread'}`} key={notification._id}><button className="notification-copy" type="button" onClick={() => markNotificationRead(notification._id)}><strong>{notification.title}</strong><span>{notification.message}</span><small>{new Date(notification.createdAt).toLocaleString()}</small></button>{isSettlementRequest && <div className="notification-actions"><button type="button" className="notification-decline" onClick={() => respondToSettlement(notification, 'decline')}>Decline</button><button type="button" className="notification-accept" onClick={() => respondToSettlement(notification, 'accept')}>Accept</button></div>}</div>;
+            }) : <p className="status-text">No notifications yet.</p>}
+          </div>}
           <div className="profile-menu">
             <button className="profile-chip" type="button" aria-expanded={profileOpen} onClick={() => setProfileOpen((open) => !open)}>
-              <img src={profilePhoto} alt="Profile" />
+              {profilePhoto ? <img src={profilePhoto} alt="Profile" /> : <span className="profile-initials">{(user?.fullName || 'U').slice(0, 1).toUpperCase()}</span>}
               <span>{user?.fullName || 'John Doe'}</span>
               <ChevronDown size={17} />
             </button>

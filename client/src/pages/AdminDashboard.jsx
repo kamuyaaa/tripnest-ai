@@ -9,6 +9,7 @@ export default function AdminDashboard() {
   const [activity, setActivity] = useState([]);
   const [users, setUsers] = useState([]);
   const [reports, setReports] = useState([]);
+  const [adminReport, setAdminReport] = useState({ summary: {}, popularDestinations: [], userActivity: [] });
   const [search, setSearch] = useState('');
   const [credentials, setCredentials] = useState({ fullName: user?.fullName || '', username: user?.username || '', email: user?.email || '', password: '' });
   const [status, setStatus] = useState('');
@@ -20,15 +21,17 @@ export default function AdminDashboard() {
   }, []);
 
   async function loadAdminData(query = '') {
-    const [statsResponse, usersResponse, reportsResponse] = await Promise.all([
+    const [statsResponse, usersResponse, reportsResponse, adminReportResponse] = await Promise.all([
       http.get('/admin/stats'),
       http.get('/admin/users', { params: { search: query } }),
       http.get('/admin/reports'),
+      http.get('/reports/admin'),
     ]);
     setStats(statsResponse.data.stats || {});
     setActivity(statsResponse.data.activity || []);
     setUsers(usersResponse.data.users || []);
     setReports(reportsResponse.data.reports || []);
+    setAdminReport(adminReportResponse.data || { summary: {}, popularDestinations: [], userActivity: [] });
   }
 
   async function handleCredentialSubmit(event) {
@@ -86,6 +89,7 @@ export default function AdminDashboard() {
       <div className="stats-grid compact-stats">
         {statCards.map(([label, value]) => <article className="stat-card teal" key={label}><div><p>{label}</p><strong>{value}</strong><span>Application statistic</span></div><Activity size={30} /></article>)}
       </div>
+      <article className="builder-card report-card"><div className="section-heading"><h2>System report</h2><span>Administrator-only analytics</span></div><div className="compact-list"><span>Total users: {adminReport.summary.totalUsers || 0}</span><span>Total trips: {adminReport.summary.totalTrips || 0}</span><span>Active trips: {adminReport.summary.activeTrips || 0}</span><span>Completed trips: {adminReport.summary.completedTrips || 0}</span><span>Itineraries generated: {adminReport.summary.itinerariesGenerated || 0}</span></div><h3>Popular destinations</h3><div className="compact-list">{adminReport.popularDestinations?.length ? adminReport.popularDestinations.map((item) => <span key={item.destination}>{item.destination}: {item.trips}</span>) : <span>No destination data yet.</span>}</div></article>
 
       <div className="admin-grid">
         <article className="builder-card">

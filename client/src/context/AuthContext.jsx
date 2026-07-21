@@ -35,9 +35,14 @@ export function AuthProvider({ children }) {
   }, [user?.preferences?.theme]);
 
   async function register(formData) {
-    const response = await http.post('/auth/register', formData);
+    return http.post('/auth/register', formData);
+  }
+
+  async function verifyRegistration({ email, otp }) {
+    const response = await http.post('/auth/verify-email', { email, otp });
     localStorage.setItem('tripnest_token', response.data.token);
     setUser(response.data.user);
+    return response.data.user;
   }
 
   async function login(formData) {
@@ -69,8 +74,8 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
-  async function deleteAccount() {
-    await http.delete('/auth/me');
+  async function deleteAccount(password) {
+    await http.delete('/auth/me', { data: { password } });
     localStorage.removeItem('tripnest_token');
     setUser(null);
   }
@@ -81,7 +86,7 @@ export function AuthProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, deleteAccount, logout }),
+    () => ({ user, loading, register, verifyRegistration, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, deleteAccount, logout }),
     [user, loading]
   );
 

@@ -16,6 +16,7 @@ const expenseSchema = new mongoose.Schema(
     trip: { type: mongoose.Schema.Types.ObjectId, ref: 'Trip', required: true, index: true },
     paidBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     description: { type: String, required: true, trim: true },
+    category: { type: String, default: 'other', trim: true, lowercase: true },
     amount: { type: Number, required: true, min: 0.01 },
     currency: { type: String, default: 'KES', trim: true },
     originalAmount: { type: Number, default: null },

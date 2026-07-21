@@ -194,6 +194,26 @@ The trip media endpoint also uses the same image service:
 GET /api/trips/media/search?query=Nairobi
 ```
 
+## Trip lifecycle, sharing, notifications, and reports
+
+Trip lifecycle endpoints are authenticated and owner-controlled where noted:
+
+- `POST /api/trips/:id/itinerary/approve` approves a generated itinerary (owner only).
+- `POST /api/trips/:id/start` marks an approved itinerary as `active` and records `startedAt` (owner only).
+- `POST /api/trips/:id/itinerary/vote` accepts `{ "vote": "approve" | "request_changes" }` from joined members.
+- `POST /api/trips/:id/leave` allows a non-owner member to leave.
+- `POST /api/trips/:id/invite` creates or refreshes a persisted email invitation (owner only).
+- `POST /api/trips/join/:inviteCode` validates the unique invite code and prevents duplicate membership.
+
+Notifications are stored in MongoDB in `Notification` documents. The client polls `GET /api/notifications` every 15 seconds, displays the unread count, and supports `PATCH /api/notifications/:id/read` and `PATCH /api/notifications/read-all`. Member joins/leaves, itinerary approval/votes, trip starts, and expense create/update/delete events create notifications for the relevant members.
+
+Reports are scoped by authorization:
+
+- `GET /api/reports/me` returns the authenticated user's trip totals, completed trips, expenses by category, budget-versus-actual data, travelers, and duration.
+- `GET /api/reports/admin` requires an admin role and returns user/trip totals, active and completed trips, popular destinations, generated itinerary totals, and activity statistics.
+
+The dashboard renders the user report, while the administrator dashboard renders the administrator-only report. Expenses are categorized with `other` as the default category and equal splits use joined trip members.
+
 ## Multi-Currency Support
 
 Users can choose a default currency in Settings. Supported currencies are defined in:

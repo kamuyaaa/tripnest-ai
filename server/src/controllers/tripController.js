@@ -1,4 +1,7 @@
 import Trip from '../models/Trip.js';
+import Expense from '../models/Expense.js';
+import Activity from '../models/Activity.js';
+import Invitation from '../models/Invitation.js';
 import QRCode from 'qrcode';
 import { buildClientUrl, sendEmail } from '../services/emailService.js';
 import { logActivity } from '../services/activityService.js';
@@ -6,6 +9,7 @@ import { convertMoneyFields } from '../services/currencyService.js';
 import { getDestinationImage } from '../services/imageService.js';
 import { normalizeCurrency } from '../utils/currencies.js';
 import { generateItinerary } from '../services/aiService.js';
+import { joinedMemberIds, notifyUsers } from '../services/notificationService.js';
 
 async function withDisplayBudget(trip, userCurrency) {
   const tripObject = trip.toObject ? trip.toObject() : trip;
@@ -19,12 +23,38 @@ async function withDisplayBudget(trip, userCurrency) {
   };
 }
 
+function parseDateOnly(value) {
+  const date = String(value || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+
+  const [year, month, day] = date.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day ? parsed : null;
+}
+
+function utcToday() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
 export async function createTrip(req, res, next) {
   try {
     const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage, aiEnabled, preferences } = req.body;
 
-    if (!tripName || !destination || !startDate || !endDate || budget === undefined || !groupSize) {
+    if (!tripName || !destination || !country || !startDate || !endDate || budget === undefined || !groupSize) {
       return res.status(400).json({ message: 'All trip fields are required' });
+    }
+
+    const parsedStartDate = parseDateOnly(startDate);
+    const parsedEndDate = parseDateOnly(endDate);
+    if (!parsedStartDate || !parsedEndDate) {
+      return res.status(400).json({ message: 'Enter valid start and end dates.' });
+    }
+    if (parsedStartDate < utcToday()) {
+      return res.status(400).json({ message: 'Start date cannot be before today.' });
+    }
+    if (parsedEndDate < parsedStartDate) {
+      return res.status(400).json({ message: 'End date must be on or after the start date.' });
     }
 
     const destinationImage = await getDestinationImage(`${destination}${country ? ` ${country}` : ''}`);
@@ -91,7 +121,9 @@ export async function searchTripMedia(req, res) {
 
 export async function listTrips(req, res, next) {
   try {
-    const trips = await Trip.find({ $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] }).sort({ createdAt: -1 });
+    const trips = await Trip.find({ $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] })
+      .sort({ createdAt: -1 })
+      .populate('members.user', 'fullName email profilePicture');
     res.json({ trips: await Promise.all(trips.map((trip) => withDisplayBudget(trip, req.user.preferences?.currency))) });
   } catch (error) {
     next(error);
@@ -107,6 +139,25 @@ export async function getTrip(req, res, next) {
     }
 
     res.json({ trip: await withDisplayBudget(trip, req.user.preferences?.currency) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found or you are not the owner' });
+    }
+
+    await Promise.all([
+      Expense.deleteMany({ trip: trip._id }),
+      Activity.deleteMany({ trip: trip._id }),
+      Trip.deleteOne({ _id: trip._id }),
+    ]);
+
+    res.json({ message: 'Trip deleted successfully' });
   } catch (error) {
     next(error);
   }
@@ -131,12 +182,15 @@ export async function generateTripItinerary(req, res, next) {
       startDate: trip.startDate.toISOString().slice(0, 10),
       endDate: trip.endDate.toISOString().slice(0, 10),
       budget: trip.budget,
+      currency: normalizeCurrency(trip.currency || 'KES'),
       travelers: trip.groupSize,
       interests: [trip.preferences?.travelStyle, trip.preferences?.travelerType, ...(trip.preferences?.interests || [])].filter(Boolean),
     });
 
     trip.itinerary = itinerary;
     trip.itineraryGeneratedAt = new Date();
+    trip.itineraryApprovedAt = null;
+    trip.itineraryApprovedBy = null;
     await trip.save();
     await logActivity({ actor: req.user._id, trip: trip._id, type: 'ai_itinerary_generated', message: `Generated itinerary for ${trip.destination}` });
 
@@ -161,6 +215,93 @@ export async function getTripShare(req, res, next) {
   }
 }
 
+export async function approveTripItinerary(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
+    if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (!trip.itinerary) return res.status(400).json({ message: 'Generate an itinerary before approving it' });
+    trip.itineraryApprovedAt = new Date();
+    trip.itineraryApprovedBy = req.user._id;
+    await trip.save();
+    await notifyUsers({ recipients: joinedMemberIds(trip), actor: req.user._id, trip: trip._id, type: 'itinerary_approved', title: 'Itinerary approved', message: `${trip.tripName} is ready for your trip.` });
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'itinerary_approved', message: `Approved itinerary for ${trip.tripName}` });
+    res.json({ trip });
+  } catch (error) { next(error); }
+}
+
+export async function startTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
+    if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (!trip.itinerary || !trip.itineraryApprovedAt) return res.status(400).json({ message: 'Approve the itinerary before starting the trip' });
+    if (trip.status === 'active') return res.status(400).json({ message: 'This trip is already active.' });
+
+    const accessFilter = { $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] };
+    const activeTrip = await Trip.findOne({ ...accessFilter, _id: { $ne: trip._id }, status: 'active' }).select('tripName');
+    if (activeTrip) {
+      return res.status(400).json({ message: `Complete your active trip, ${activeTrip.tripName}, before starting another trip.` });
+    }
+
+    const now = new Date();
+    const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const startOfTomorrow = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
+    const tripStartedToday = await Trip.findOne({ ...accessFilter, _id: { $ne: trip._id }, startedAt: { $gte: startOfToday, $lt: startOfTomorrow } }).select('tripName');
+    if (tripStartedToday) {
+      return res.status(400).json({ message: `You already started ${tripStartedToday.tripName} today. Start another trip on a different day.` });
+    }
+
+    trip.status = 'active';
+    trip.startedAt = trip.startedAt || new Date();
+    await trip.save();
+    await notifyUsers({ recipients: joinedMemberIds(trip), actor: req.user._id, trip: trip._id, type: 'trip_started', title: 'Trip started', message: `${trip.tripName} is now active.` });
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'trip_started', message: `Started trip ${trip.tripName}` });
+    res.json({ trip });
+  } catch (error) { next(error); }
+}
+
+export async function completeTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
+    if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (trip.status !== 'active') return res.status(400).json({ message: 'Only an active trip can be marked complete.' });
+    trip.status = 'completed';
+    trip.completedAt = new Date();
+    await trip.save();
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'trip_completed', message: `Completed trip ${trip.tripName}` });
+    res.json({ trip });
+  } catch (error) { next(error); }
+}
+
+export async function voteOnItinerary(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, members: { $elemMatch: { user: req.user._id, status: 'joined' } } });
+    if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (!trip.itinerary) return res.status(400).json({ message: 'There is no itinerary to vote on' });
+    const vote = req.body.vote;
+    if (!['approve', 'request_changes'].includes(vote)) return res.status(400).json({ message: 'Vote must be approve or request_changes' });
+    const existing = trip.itineraryVotes.find((item) => String(item.user) === String(req.user._id));
+    if (existing) { existing.vote = vote; existing.createdAt = new Date(); } else trip.itineraryVotes.push({ user: req.user._id, vote });
+    await trip.save();
+    await notifyUsers({ recipients: [trip.creator], actor: req.user._id, trip: trip._id, type: 'itinerary_vote', title: 'Itinerary vote received', message: `${req.user.fullName} ${vote === 'approve' ? 'approved' : 'requested changes to'} the itinerary.` });
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'itinerary_vote', message: `${req.user.fullName} voted on the itinerary` });
+    res.json({ votes: trip.itineraryVotes });
+  } catch (error) { next(error); }
+}
+
+export async function leaveTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, 'members.user': req.user._id });
+    if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (String(trip.creator) === String(req.user._id)) return res.status(400).json({ message: 'The trip owner cannot leave their own trip' });
+    trip.members = trip.members.filter((member) => String(member.user || '') !== String(req.user._id));
+    await trip.save();
+    await Invitation.updateMany({ trip: trip._id, invitee: req.user._id, status: 'accepted' }, { status: 'revoked' });
+    await notifyUsers({ recipients: [trip.creator], actor: req.user._id, trip: trip._id, type: 'member_left', title: 'Member left the trip', message: `${req.user.fullName} left ${trip.tripName}.` });
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'member_left', message: `${req.user.fullName} left ${trip.tripName}` });
+    res.json({ message: 'You left the trip' });
+  } catch (error) { next(error); }
+}
+
 export async function inviteToTrip(req, res, next) {
   try {
     const { email, role = 'viewer' } = req.body;
@@ -169,6 +310,9 @@ export async function inviteToTrip(req, res, next) {
     if (!trip) {
       return res.status(404).json({ message: 'Trip not found' });
     }
+    if (trip.status === 'active') {
+      return res.status(400).json({ message: 'Members cannot be added after a trip has started because expenses and balances are already being calculated.' });
+    }
 
     if (!email) {
       return res.status(400).json({ message: 'Invite email is required' });
@@ -176,10 +320,19 @@ export async function inviteToTrip(req, res, next) {
 
     const normalizedEmail = String(email).toLowerCase();
     const existing = trip.members.find((member) => member.email === normalizedEmail);
+    if (existing?.status === 'joined') {
+      return res.status(409).json({ message: 'This person is already a member of the trip' });
+    }
     if (!existing) {
       trip.members.push({ email: normalizedEmail, role, status: 'invited' });
       await trip.save();
     }
+
+    await Invitation.findOneAndUpdate(
+      { trip: trip._id, email: normalizedEmail },
+      { trip: trip._id, inviter: req.user._id, email: normalizedEmail, role, status: 'invited', sentAt: new Date() },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     const shareUrl = buildClientUrl(`/trips/join/${trip.inviteCode}`);
     const emailResult = await sendEmail({
@@ -203,8 +356,15 @@ export async function joinTrip(req, res, next) {
     if (!trip) {
       return res.status(404).json({ message: 'Invite link is invalid or expired' });
     }
+    if (trip.status === 'active') {
+      return res.status(400).json({ message: 'This trip has already started and is no longer accepting new members.' });
+    }
 
     const member = trip.members.find((item) => String(item.user || '') === String(req.user._id) || item.email === req.user.email);
+    if (member && member.status === 'joined' && String(member.user || '') === String(req.user._id)) {
+      return res.json({ trip });
+    }
+
     if (member) {
       member.user = req.user._id;
       member.email = req.user.email;
@@ -215,6 +375,11 @@ export async function joinTrip(req, res, next) {
     }
 
     await trip.save();
+    await Invitation.findOneAndUpdate(
+      { trip: trip._id, email: req.user.email.toLowerCase() },
+      { trip: trip._id, inviter: trip.creator, invitee: req.user._id, email: req.user.email.toLowerCase(), status: 'accepted', acceptedAt: new Date() },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
     await logActivity({
       actor: req.user._id,
       trip: trip._id,
@@ -222,6 +387,8 @@ export async function joinTrip(req, res, next) {
       message: `${req.user.fullName} joined ${trip.tripName}`,
       metadata: { userId: String(req.user._id) },
     });
+    await notifyUsers({ recipients: joinedMemberIds(trip).filter((id) => String(id) !== String(req.user._id) && String(id) !== String(trip.creator)), actor: req.user._id, trip: trip._id, type: 'member_joined', title: 'New trip member', message: `${req.user.fullName} joined ${trip.tripName}.` });
+    await notifyUsers({ recipients: [trip.creator], actor: req.user._id, trip: trip._id, type: 'invitation_accepted', title: 'Invitation accepted', message: `${req.user.fullName} accepted the invitation to ${trip.tripName}.` });
 
     await sendEmail({
       to: trip.members.find((memberItem) => memberItem.role === 'owner')?.email || req.user.email,

@@ -96,7 +96,7 @@ export default function Profile() {
             <h2>Personal Information</h2>
             <div className="profile-info-grid">
               <div className="avatar-editor">
-                <img src={formData.profilePicture || user?.profilePicture || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80'} alt="Profile" />
+                {formData.profilePicture || user?.profilePicture ? <img src={formData.profilePicture || user?.profilePicture} alt="Profile" /> : <div className="profile-photo-placeholder">{(user?.fullName || 'U').slice(0, 1).toUpperCase()}</div>}
                 <input ref={fileInputRef} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
                 <button className="secondary-button" type="button" onClick={() => fileInputRef.current?.click()}><Camera size={16} /> Change Photo</button>
                 <small>JPG, PNG or WEBP. Max size 2MB.</small>
@@ -128,10 +128,10 @@ export default function Profile() {
           <SidePanel icon={IdCard} title="Passport Information" items={['Passport Number: A12345678', 'Date of Issue: Jan 10, 2023', 'Date of Expiry: Jan 10, 2033']} />
           <article className="side-card">
             <h2><Globe2 size={20} /> Preferred Travel Style</h2>
-            <div className="chip-grid">{travelStyles.map((style, index) => <span className={index % 2 === 0 ? 'choice-chip selected' : 'choice-chip'} key={style}>{style}</span>)}</div>
+            <div className="chip-grid">{(user?.travelPreferences?.styles || []).length ? user.travelPreferences.styles.map((style) => <span className="choice-chip selected" key={style}>{style}</span>) : <span className="status-text">No styles selected yet.</span>}</div>
           </article>
-          <SidePanel icon={Plane} title="Preferred Airlines" items={['Malaysia Airlines', 'AirAsia', 'Emirates', 'Singapore Airlines']} />
-          <SidePanel icon={Hotel} title="Preferred Hotels" items={['Marriott', 'Hilton', 'Hyatt', 'IHG Hotels & Resorts']} />
+          <SidePanel icon={Plane} title="Preferred Airlines" items={user?.travelPreferences?.preferredAirlines || []} />
+          <SidePanel icon={Hotel} title="Preferred Hotels" items={user?.travelPreferences?.preferredHotels || []} />
         </aside>
       </form>
 
@@ -156,7 +156,7 @@ function SidePanel({ icon: Icon, title, items }) {
   return (
     <article className="side-card">
       <h2><Icon size={20} /> {title}</h2>
-      <div className="compact-list">{items.map((item) => <span key={item}>{item}</span>)}</div>
+      <div className="compact-list">{items.length ? items.map((item) => <span key={item}>{item}</span>) : <span>No preferences selected yet.</span>}</div>
     </article>
   );
 }

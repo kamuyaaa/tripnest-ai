@@ -27,8 +27,8 @@ function createError(message, status = 502) {
   return error;
 }
 
-function validateTripDetails({ destination, startDate, endDate, budget, travelers }) {
-  if (!destination || !startDate || !endDate || budget === undefined || !travelers) {
+function validateTripDetails({ destination, startDate, endDate, budget, currency, travelers }) {
+  if (!destination || !startDate || !endDate || budget === undefined || !currency || !travelers) {
     throw createError('Destination, travel dates, budget, and number of travelers are required.', 400);
   }
 
@@ -55,8 +55,20 @@ function parseItinerary(content) {
   return itinerary;
 }
 
+function formatBudget(value, currency) {
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: currency === 'JPY' ? 0 : 2 }).format(Number(value));
+}
+
+function applyBudgetCurrency(itinerary, details) {
+  return {
+    ...itinerary,
+    budgetCurrency: details.currency,
+    totalBudgetRecommendation: `Keep the total trip within ${formatBudget(details.budget, details.currency)}.`,
+  };
+}
+
 function itineraryPrompt(details) {
-  return `Create a practical, destination-specific travel itinerary. Return only valid JSON matching this exact shape:\n${ITINERARY_SHAPE}\n\nRequirements:\n- Make one entry per calendar day from start date through end date.\n- Include distinct morning, afternoon, and evening activities for every day.\n- Give realistic restaurant recommendations and travel times for the destination.\n- Respect the total budget and traveler count when estimating each daily budget.\n- Include concise safety, booking, weather, and transport tips where relevant.\n- activities should be a concise combined list of that day's highlights for backward-compatible clients.\n\nTrip details:\n${JSON.stringify(details)}`;
+  return `Create a practical, destination-specific travel itinerary. Return only valid JSON matching this exact shape:\n${ITINERARY_SHAPE}\n\nRequirements:\n- Make one entry per calendar day from start date through end date.\n- Include distinct morning, afternoon, and evening activities for every day.\n- Give realistic restaurant recommendations and travel times for the destination.\n- The trip budget is exactly ${details.budget} ${details.currency}. This number is already in ${details.currency}; never convert it to the destination's currency.\n- Use ${details.currency} exclusively for every budget amount, including estimatedDailyBudget, budgetRecommendation, and totalBudgetRecommendation.\n- Keep the complete itinerary within the provided ${details.currency} budget.\n- Include concise safety, booking, weather, and transport tips where relevant.\n- activities should be a concise combined list of that day's highlights for backward-compatible clients.\n\nTrip details:\n${JSON.stringify(details)}`;
 }
 
 function providerError(provider, error) {
@@ -115,28 +127,28 @@ async function generateWithGemini(details) {
 
 export async function generateItinerary(details) {
   validateTripDetails(details);
-  const normalizedDetails = { ...details, interests: Array.isArray(details.interests) ? details.interests.filter(Boolean) : [] };
+  const normalizedDetails = { ...details, currency: String(details.currency).toUpperCase(), interests: Array.isArray(details.interests) ? details.interests.filter(Boolean) : [] };
   const provider = String(process.env.AI_PROVIDER || 'openrouter').toLowerCase();
 
   if (provider === 'openrouter') {
-    return generateWithOpenAICompatibleProvider({
+    return applyBudgetCurrency(await generateWithOpenAICompatibleProvider({
       apiKey: process.env.OPENROUTER_API_KEY,
       baseURL: 'https://openrouter.ai/api/v1',
       model: process.env.OPENROUTER_MODEL || 'openrouter/free',
       provider: 'OpenRouter',
       details: normalizedDetails,
-    });
+    }), normalizedDetails);
   }
 
   if (provider === 'openai') {
-    return generateWithOpenAICompatibleProvider({
+    return applyBudgetCurrency(await generateWithOpenAICompatibleProvider({
       apiKey: process.env.OPENAI_API_KEY,
       model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
       provider: 'OpenAI',
       details: normalizedDetails,
-    });
+    }), normalizedDetails);
   }
 
-  if (provider === 'gemini') return generateWithGemini(normalizedDetails);
+  if (provider === 'gemini') return applyBudgetCurrency(await generateWithGemini(normalizedDetails), normalizedDetails);
   throw createError(`Unsupported AI_PROVIDER: ${provider}. Use openrouter, openai, or gemini.`, 500);
 }

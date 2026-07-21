@@ -15,6 +15,9 @@ export default function Settings() {
   const navigate = useNavigate();
   const { user, changePassword, updatePreferences, deleteAccount, logout } = useAuth();
   const [deleting, setDeleting] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -88,14 +91,17 @@ export default function Settings() {
   }
 
   async function handleDeleteAccount() {
-    if (!window.confirm('Permanently delete your account and all trips you own? This cannot be undone.')) return;
+    if (!deletePassword) {
+      setDeleteError('Enter your password to confirm account deletion.');
+      return;
+    }
     setDeleting(true);
-    setError('');
+    setDeleteError('');
     try {
-      await deleteAccount();
+      await deleteAccount(deletePassword);
       navigate('/register', { replace: true });
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Could not delete your account. Please try again.');
+      setDeleteError(requestError.response?.data?.message || 'Could not delete your account. Please try again.');
       setDeleting(false);
     }
   }
@@ -111,7 +117,7 @@ export default function Settings() {
           <article className="settings-row">
             <Palette size={24} />
             <div><h2>Appearance</h2><p>Customize theme, colors, and display preferences.</p></div>
-            <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option></select>
+            <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option></select>
           </article>
           <article className="settings-row">
             <Globe2 size={24} />
@@ -138,6 +144,11 @@ export default function Settings() {
         </div>
 
         <aside className="settings-side">
+          <article className="side-card">
+            <h2>Profile & travel setup</h2>
+            <p>Edit your personal details, travel preferences, passport information, documents, and profile photo.</p>
+            <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>Edit profile setup</button>
+          </article>
           <form className="side-card" onSubmit={handlePasswordSubmit}>
             <h2><Lock size={20} /> Change Password</h2>
             <label>Current Password<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
@@ -162,11 +173,20 @@ export default function Settings() {
             <h2><AlertTriangle size={20} /> Account</h2>
             <p>Sign out of this device or permanently delete your account and all data.</p>
             <button className="logout-danger" type="button" onClick={handleLogout}><LogOut size={17} /> Logout</button>
-            <button type="button" onClick={handleDeleteAccount} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete Account'}</button>
+            <button type="button" onClick={() => { setDeleteModalOpen(true); setDeletePassword(''); setDeleteError(''); }} disabled={deleting}>Delete Account</button>
             {error && <p className="error-text">{error}</p>}
           </article>
         </aside>
       </div>
+      {deleteModalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleting) setDeleteModalOpen(false); }}>
+        <form className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" onSubmit={(event) => { event.preventDefault(); handleDeleteAccount(); }}>
+          <h2 id="delete-account-title">Delete your account?</h2>
+          <p>This permanently deletes your account, trips you own, expenses, and activity. Enter your password to continue.</p>
+          <label>Password<input autoFocus type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} autoComplete="current-password" /></label>
+          {deleteError && <p className="error-text">{deleteError}</p>}
+          <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setDeleteModalOpen(false)} disabled={deleting}>Cancel</button><button className="danger-button" type="submit" disabled={deleting}>{deleting ? 'Deleting…' : 'Delete account'}</button></div>
+        </form>
+      </div>}
     </section>
   );
 }

@@ -1,31 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, MailCheck, Plane, ShieldCheck } from 'lucide-react';
-import http from '../api/http.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function VerifyEmail() {
   const navigate = useNavigate();
   const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const token = params.get('token');
-  const [status, setStatus] = useState(token ? 'Verifying your email...' : 'Open the verification link from your email to continue.');
+  const { verifyRegistration } = useAuth();
+  const [otp, setOtp] = useState('');
+  const [status, setStatus] = useState('Enter the 6-digit code sent to your email.');
   const [error, setError] = useState('');
+  const email = location.state?.email || '';
 
-  useEffect(() => {
-    if (!token) return;
-
-    async function verifyToken() {
-      try {
-        await http.post('/auth/verify-email', { token });
-        setStatus('Email verified successfully.');
-        window.setTimeout(() => navigate('/dashboard'), 900);
-      } catch (requestError) {
-        setError(requestError.response?.data?.message || 'Verification failed');
-      }
-    }
-
-    verifyToken();
-  }, [navigate, token]);
+  async function handleSubmit(event) {
+    event.preventDefault(); setError('');
+    try { await verifyRegistration({ email, otp }); setStatus('Email verified. Let’s set up your account.'); navigate('/onboarding'); } catch (requestError) { setError(requestError.response?.data?.message || 'Verification failed'); }
+  }
 
   return (
     <section className="auth-split">
@@ -33,19 +23,21 @@ export default function VerifyEmail() {
         <div className="auth-brand"><span className="logo-mark"><Plane size={22} /></span><span>TripNest <strong>AI</strong></span></div>
         <div className="auth-copy">
           <h1>One Step Closer to Your Next Adventure!</h1>
-          <p>We sent a secure verification link to your email address.</p>
+          <p>We sent a six-digit verification code to your email address.</p>
         </div>
         <div className="auth-security"><ShieldCheck size={28} /><span>Your security is our priority</span></div>
       </aside>
       <div className="auth-card-wrap">
-        <article className="auth-card verify-card">
+        <form className="auth-card verify-card" onSubmit={handleSubmit}>
           <div className="auth-icon"><MailCheck size={44} /></div>
           <h2>Verify Your Email</h2>
           <p>{status}</p>
+          <label>Verification code<input value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="123456" required /></label>
           {error && <p className="error-text">{error}</p>}
-          <Link className="primary-action" to="/dashboard">Continue <ArrowRight size={20} /></Link>
+          <button className="primary-action" type="submit" disabled={!email || otp.length !== 6}>Confirm code <ArrowRight size={20} /></button>
+          {!email && <p className="error-text">Start from the sign-up page so we know which email to verify.</p>}
           <p className="auth-switch"><Link to="/register">Back to Sign Up</Link></p>
-        </article>
+        </form>
       </div>
     </section>
   );

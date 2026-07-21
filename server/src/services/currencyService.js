@@ -32,7 +32,11 @@ async function fetchRate(from, to) {
   }
 
   const data = await response.json();
-  return Number(data.result || data.conversion_rate || data.rates?.[to]);
+  const rate = Number(data.result || data.conversion_rate || data.rates?.[to]);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    throw new Error('Exchange-rate API returned no usable conversion rate');
+  }
+  return rate;
 }
 
 export async function getExchangeRate(fromCurrency, toCurrency) {
@@ -54,7 +58,9 @@ export async function getExchangeRate(fromCurrency, toCurrency) {
     rate = await fetchRate(from, to);
   } catch (error) {
     console.warn(`Exchange-rate API unavailable, using fallback rates: ${error.message}`);
-    rate = fallbackRatesToUsd[to] / fallbackRatesToUsd[from];
+    const fromRate = fallbackRatesToUsd[from];
+    const toRate = fallbackRatesToUsd[to];
+    rate = Number.isFinite(fromRate) && Number.isFinite(toRate) ? toRate / fromRate : null;
   }
 
   if (!Number.isFinite(rate) || rate <= 0) {

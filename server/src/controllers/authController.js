@@ -1,5 +1,7 @@
 import User from '../models/User.js';
-import { buildClientUrl, sendEmail } from '../services/emailService.js';
+import crypto from 'crypto';
+import PendingRegistration from '../models/PendingRegistration.js';
+import { sendEmail } from '../services/emailService.js';
 import generateToken from '../utils/generateToken.js';
 import { createSecureToken, hashToken } from '../utils/tokens.js';
 import { normalizeCurrency } from '../utils/currencies.js';
@@ -23,6 +25,10 @@ function publicUser(user) {
     homeTown: user.homeTown,
     language: user.language,
     bio: user.bio,
+    travelPreferences: user.travelPreferences,
+    passport: user.passport,
+    documents: user.documents,
+    onboardingCompleted: user.onboardingCompleted,
     preferences: user.preferences,
     authProvider: user.authProvider,
     accountStatus: user.accountStatus,
@@ -59,7 +65,7 @@ async function verifyGoogleCredential(credential) {
 
 export async function register(req, res, next) {
   try {
-    const { fullName, email, password, country } = req.body;
+    const { fullName, email, password, country, theme = 'light' } = req.body;
 
     if (!fullName || !email || !password) {
       return res.status(400).json({ message: 'Full name, email, and password are required' });
@@ -70,23 +76,23 @@ export async function register(req, res, next) {
       return res.status(409).json({ message: 'An account with this email already exists' });
     }
 
+    const normalizedEmail = String(email).toLowerCase().trim();
     const passwordHash = await User.hashPassword(password);
-    const verification = createSecureToken();
-    const user = await User.create({ fullName, email, passwordHash, country, verificationTokenHash: verification.hash });
+    const otp = String(crypto.randomInt(100000, 1000000));
+    await PendingRegistration.findOneAndUpdate(
+      { email: normalizedEmail },
+      { fullName, email: normalizedEmail, passwordHash, country: country || '', theme: ['light', 'dark', 'ocean', 'sunset'].includes(theme) ? theme : 'light', otpHash: hashToken(otp), expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
-    const verifyUrl = buildClientUrl(`/verify-email?token=${verification.token}`);
     await sendEmail({
       to: email,
-      subject: 'Verify your TripNest AI account',
-      text: `Verify your account: ${verifyUrl}`,
-      html: `<p>Welcome to TripNest AI.</p><p><a href="${verifyUrl}">Verify your account</a></p>`,
-      actor: user._id,
+      subject: 'Your TripNest AI verification code',
+      text: `Your TripNest AI verification code is ${otp}. It expires in 10 minutes.`,
+      html: `<p>Welcome to TripNest AI.</p><p>Your verification code is:</p><h1 style="letter-spacing:6px">${otp}</h1><p>This code expires in 10 minutes.</p>`,
     });
 
-    res.status(201).json({
-      user: publicUser(user),
-      token: generateToken(user._id),
-    });
+    res.status(202).json({ message: 'Verification code sent. Enter the OTP to finish creating your account.', email: normalizedEmail });
   } catch (error) {
     next(error);
   }
@@ -179,6 +185,10 @@ export async function updateProfile(req, res, next) {
       'language',
       'bio',
       'profilePicture',
+      'travelPreferences',
+      'passport',
+      'documents',
+      'onboardingCompleted',
     ];
 
     allowedFields.forEach((field) => {
@@ -300,26 +310,36 @@ export async function resetPassword(req, res, next) {
 }
 
 export async function verifyEmail(req, res) {
-  const { token } = req.body;
+  const { email, otp } = req.body;
 
-  if (!token) {
-    return res.status(400).json({ message: 'Verification token is required' });
+  if (!email || !otp) {
+    return res.status(400).json({ message: 'Email and verification code are required' });
   }
 
-  const user = await User.findOne({ verificationTokenHash: hashToken(token) });
-  if (!user) {
-    return res.status(400).json({ message: 'Invalid verification token' });
+  const pending = await PendingRegistration.findOne({ email: String(email).toLowerCase().trim(), otpHash: hashToken(String(otp)) });
+  if (!pending || pending.expiresAt <= new Date()) {
+    return res.status(400).json({ message: 'Invalid or expired verification code' });
   }
 
-  user.emailVerified = true;
-  user.verificationTokenHash = '';
-  await user.save();
+  const existingUser = await User.findOne({ email: pending.email });
+  if (existingUser) return res.status(409).json({ message: 'An account with this email already exists' });
+  const user = await User.create({ fullName: pending.fullName, email: pending.email, passwordHash: pending.passwordHash, country: pending.country, emailVerified: true, preferences: { theme: pending.theme } });
+  await pending.deleteOne();
 
-  res.json({ message: 'Email verified successfully' });
+  res.status(201).json({ message: 'Email verified successfully', user: publicUser(user), token: generateToken(user._id) });
 }
 
 export async function deleteAccount(req, res, next) {
   try {
+    const { password } = req.body || {};
+    if (!password) {
+      return res.status(400).json({ message: 'Enter your password to confirm account deletion' });
+    }
+
+    if (!req.user.passwordHash || !(await req.user.comparePassword(password))) {
+      return res.status(401).json({ message: 'The password you entered is incorrect' });
+    }
+
     const userId = req.user._id;
     const ownedTrips = await Trip.find({ creator: userId }).select('_id');
     const ownedTripIds = ownedTrips.map((trip) => trip._id);
