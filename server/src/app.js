@@ -12,6 +12,10 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '5mb' }));
 
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', service: 'TripNest AI API', health: '/api/health' });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'tripnest-ai-api' });
 });
