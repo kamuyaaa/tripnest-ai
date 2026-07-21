@@ -19,17 +19,38 @@ function createTransport() {
   });
 }
 
+async function sendWithResend({ from, to, subject, text, html }) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from, to: [to], subject, text, html }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Resend API error (${response.status}): ${detail}`);
+  }
+}
+
 export async function sendEmail({ to, subject, text, html, actor = null, trip = null }) {
   const from = process.env.EMAIL_FROM || 'TripNest AI <no-reply@tripnest.local>';
-  const transport = createTransport();
+  const useResend = Boolean(process.env.RESEND_API_KEY);
+  const transport = useResend ? null : createTransport();
 
-  if (!transport) {
-    console.warn(`Email skipped for ${to}: SMTP_HOST is not configured`);
-    return { sent: false, skipped: true, reason: 'SMTP is not configured' };
+  if (!useResend && !transport) {
+    console.warn(`Email skipped for ${to}: no email provider is configured`);
+    return { sent: false, skipped: true, reason: 'No email provider is configured' };
   }
 
   try {
-    await transport.sendMail({ from, to, subject, text, html });
+    if (useResend) {
+      await sendWithResend({ from, to, subject, text, html });
+    } else {
+      await transport.sendMail({ from, to, subject, text, html });
+    }
     await logActivity({ actor, trip, type: 'email_sent', message: `Email sent to ${to}`, metadata: { subject } });
     return { sent: true };
   } catch (error) {
