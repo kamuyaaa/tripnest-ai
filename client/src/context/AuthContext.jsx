@@ -63,6 +63,12 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  async function refreshUser() {
+    const response = await http.get('/auth/me');
+    setUser(response.data.user);
+    return response.data.user;
+  }
+
   async function changePassword(formData) {
     const response = await http.patch('/auth/password', formData);
     return response.data;
@@ -86,7 +92,7 @@ export function AuthProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ user, loading, register, verifyRegistration, login, loginWithGoogle, updateProfile, updatePreferences, changePassword, deleteAccount, logout }),
+    () => ({ user, loading, register, verifyRegistration, login, loginWithGoogle, updateProfile, updatePreferences, refreshUser, changePassword, deleteAccount, logout }),
     [user, loading]
   );
 

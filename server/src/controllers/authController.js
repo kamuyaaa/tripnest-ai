@@ -28,6 +28,7 @@ function publicUser(user) {
     travelPreferences: user.travelPreferences,
     passport: user.passport,
     documents: user.documents,
+    savedPlaces: user.savedPlaces || [],
     onboardingCompleted: user.onboardingCompleted,
     preferences: user.preferences,
     authProvider: user.authProvider,

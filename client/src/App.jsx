@@ -15,6 +15,7 @@ import Planner from './pages/Planner.jsx';
 import Profile from './pages/Profile.jsx';
 import Register from './pages/Register.jsx';
 import Settings from './pages/Settings.jsx';
+import Suggestions from './pages/Suggestions.jsx';
 import TripDetail from './pages/TripDetail.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 import { useAuth } from './context/AuthContext.jsx';
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/trips" element={<MyTrips />} />
         <Route path="/trips/new" element={<CreateTrip />} />
+        <Route path="/suggestions" element={<Suggestions />} />
         <Route path="/trips/:tripId" element={<TripDetail />} />
         <Route path="/trips/:tripId/active" element={<TripDetail />} />
         <Route path="/trips/join/:inviteCode" element={<JoinTrip />} />

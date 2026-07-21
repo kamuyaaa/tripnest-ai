@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Crown,
   LayoutDashboard,
+  MapPinned,
   Menu,
   Plane,
   PlusCircle,
@@ -22,6 +23,7 @@ const navItems = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'My Trips', path: '/trips', icon: Briefcase },
   { label: 'Create Trip', path: '/trips/new', icon: PlusCircle },
+  { label: 'Trip Suggestions', path: '/suggestions', icon: MapPinned },
 ];
 
 export default function AppLayout() {

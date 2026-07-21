@@ -58,7 +58,7 @@ export default function Dashboard() {
   const dashboardStats = [
     { ...stats[0], value: String(upcomingTrips.length) },
     { ...stats[1], value: String(trips.length) },
-    stats[2],
+    { ...stats[2], value: String(user?.savedPlaces?.length || 0), detail: user?.savedPlaces?.length ? 'Destinations saved' : 'No saved places yet' },
     { ...stats[3], value: String(trips.reduce((total, trip) => total + (trip.days || 0), 0)) },
   ];
 
@@ -127,6 +127,7 @@ export default function Dashboard() {
             <Link to="/trips/new"><Plus size={24} /> Create New Trip</Link>
             <Link to="/planner"><Briefcase size={24} /> View AI Itineraries</Link>
             <Link to="/trips"><Plane size={24} /> View My Trips</Link>
+            <Link to="/suggestions"><Bookmark size={24} /> Explore Suggestions</Link>
           </article>
         </aside>
       </div>

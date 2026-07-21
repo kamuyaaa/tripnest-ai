@@ -4,6 +4,8 @@ TripNest AI is a full-stack travel planning app for creating trips, inviting mem
 
 ## Features
 
+- **Trip Suggestions:** Browse personalised destination ideas based on travel interests plus anonymised popular destinations already created in TripNest. Save places to revisit them from the dashboard.
+
 - Email/password and Google authentication
 - Profile management with local image upload and crop confirmation
 - Trip creation with trip-level currency storage

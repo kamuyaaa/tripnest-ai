@@ -168,6 +168,84 @@ export async function searchTripLocations(req, res, next) {
   } catch (error) { next(error); }
 }
 
+const interestIdeas = {
+  art: { name: 'Florence', country: 'Italy', image: 'https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?auto=format&fit=crop&w=900&q=80' },
+  food: { name: 'Cape Town', country: 'South Africa', image: 'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=900&q=80' },
+  history: { name: 'Cairo', country: 'Egypt', image: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=900&q=80' },
+  hiking: { name: 'Arusha', country: 'Tanzania', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80' },
+  markets: { name: 'Marrakesh', country: 'Morocco', image: 'https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80' },
+  museums: { name: 'Nairobi', country: 'Kenya', image: 'https://images.unsplash.com/photo-1611348524140-53c9a5a2f0d6?auto=format&fit=crop&w=900&q=80' },
+  nightlife: { name: 'Lagos', country: 'Nigeria', image: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=900&q=80' },
+  photography: { name: 'Zanzibar City', country: 'Tanzania', image: 'https://images.unsplash.com/photo-1606168082513-3c3cf3b8206a?auto=format&fit=crop&w=900&q=80' },
+  safari: { name: 'Maasai Mara', country: 'Kenya', image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=80' },
+  shopping: { name: 'Dubai', country: 'United Arab Emirates', image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80' },
+  sports: { name: 'Cape Town', country: 'South Africa', image: 'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80' },
+  wildlife: { name: 'Amboseli', country: 'Kenya', image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=80' },
+};
+
+function suggestionKey(place) {
+  return `${String(place.name || '').toLowerCase()}-${String(place.country || '').toLowerCase()}`;
+}
+
+export async function listTripSuggestions(req, res, next) {
+  try {
+    const interests = (req.user.travelPreferences?.interests || []).map((item) => String(item).toLowerCase());
+    const personal = interests.filter((interest) => interestIdeas[interest]).map((interest) => ({
+      ...interestIdeas[interest],
+      type: 'For you',
+      reason: `A great match for your interest in ${interest}.`,
+    }));
+    const community = await Trip.aggregate([
+      { $match: { destination: { $type: 'string', $ne: '' } } },
+      { $group: { _id: { name: '$destination', country: '$country' }, tripCount: { $sum: 1 }, image: { $first: '$coverImage.url' } } },
+      { $sort: { tripCount: -1 } },
+      { $limit: 12 },
+    ]);
+    const communitySuggestions = community.map((place) => ({
+      name: place._id.name,
+      country: place._id.country || 'Popular destination',
+      image: place.image || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=900&q=80',
+      type: 'TripNest community',
+      reason: `${place.tripCount} ${place.tripCount === 1 ? 'trip has' : 'trips have'} featured this destination.`,
+    }));
+    const combined = [...personal, ...communitySuggestions];
+    const seen = new Set();
+    const suggestions = combined.filter((place) => {
+      const key = suggestionKey(place);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 12);
+    res.json({ suggestions, savedPlaces: req.user.savedPlaces || [] });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function saveTripSuggestion(req, res, next) {
+  try {
+    const { name, country, reason = '', image = '' } = req.body || {};
+    if (!name || !country) return res.status(400).json({ message: 'A destination name and country are required.' });
+    const alreadySaved = (req.user.savedPlaces || []).some((place) => suggestionKey(place) === suggestionKey({ name, country }));
+    if (!alreadySaved) req.user.savedPlaces.push({ name: String(name).trim(), country: String(country).trim(), reason: String(reason).trim(), image: String(image).trim() });
+    await req.user.save();
+    res.status(201).json({ savedPlaces: req.user.savedPlaces });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeSavedSuggestion(req, res, next) {
+  try {
+    const key = String(req.params.key || '');
+    req.user.savedPlaces = (req.user.savedPlaces || []).filter((place) => suggestionKey(place) !== key);
+    await req.user.save();
+    res.json({ savedPlaces: req.user.savedPlaces });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function deleteTrip(req, res, next) {
   try {
     const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });

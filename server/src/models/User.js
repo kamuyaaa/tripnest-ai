@@ -79,6 +79,13 @@ const userSchema = new mongoose.Schema(
       expiryDate: { type: String, default: '' },
     },
     documents: [{ name: { type: String, trim: true }, url: { type: String, trim: true } }],
+    savedPlaces: [{
+      name: { type: String, trim: true },
+      country: { type: String, trim: true },
+      reason: { type: String, trim: true, default: '' },
+      image: { type: String, trim: true, default: '' },
+      savedAt: { type: Date, default: Date.now },
+    }],
     onboardingCompleted: { type: Boolean, default: false },
     preferences: {
       theme: { type: String, default: 'light' },
