@@ -86,7 +86,11 @@ export default function CreateTrip() {
       });
       navigate('/trips');
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Could not create trip');
+      if (!requestError.response) {
+        setError('Could not reach the TripNest server. Please try again shortly.');
+        return;
+      }
+      setError(requestError.response.data?.message || 'Could not create trip. Please try again.');
     }
   }
 
