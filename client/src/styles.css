@@ -637,6 +637,25 @@ label {
 .admin-row { align-items: center; border: 1px solid #e7edf5; border-radius: 8px; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr) 120px 130px 46px; padding: 0.8rem; }
 .admin-row div { display: grid; gap: 0.2rem; }
 .admin-row span { color: #526079; font-size: 0.86rem; }
+.admin-insights { border-top: 1px solid #e7edf5; display: grid; gap: 1rem; margin-top: 0.35rem; padding-top: 1.35rem; }
+.admin-insights h3 { font-size: 1.05rem; margin: 0; }
+.admin-insights .section-heading > span { color: #0b9d9b; font-size: 0.76rem; font-weight: 850; letter-spacing: 0.06em; text-transform: uppercase; }
+.admin-chart-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-chart-card { background: #f8fbfe; border: 1px solid #e7edf5; border-radius: 10px; min-width: 0; padding: 1rem; }
+.admin-chart-card h4 { color: #263550; font-size: 0.9rem; margin: 0; }
+.admin-chart-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.admin-chart-legend span { align-items: center; color: #526079; display: inline-flex; font-size: 0.8rem; gap: 0.35rem; }
+.admin-chart-legend i { border-radius: 999px; display: inline-block; height: 8px; width: 8px; }
+.admin-chart-legend strong { color: #111b34; }
+.admin-metrics { display: grid; gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+.admin-metrics div { background: #fff; border: 1px solid #e7edf5; border-radius: 8px; display: grid; gap: 0.2rem; padding: 0.8rem; }
+.admin-metrics strong { color: #0b9d9b; font-size: 1.35rem; }
+.admin-metrics span { color: #526079; font-size: 0.78rem; font-weight: 750; }
+.destination-bars { display: grid; gap: 0.8rem; margin-top: 1rem; }
+.destination-bars > div { display: grid; gap: 0.28rem; grid-template-columns: minmax(0, 1fr) auto; position: relative; }
+.destination-bars span { color: #526079; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.destination-bars strong { color: #263550; font-size: 0.8rem; }
+.destination-bars i { background: linear-gradient(90deg, #0ea5a3, #7dd3cf); border-radius: 999px; grid-column: 1 / -1; height: 7px; }
 .danger { border-color: #fecaca; color: #dc2626; }
 .admin-credentials { margin-bottom: 1.2rem; }
 .admin-create-card h2 { align-items: center; display: flex; font-size: 1rem; gap: 0.4rem; margin: 1rem 0 0.2rem; }
@@ -712,7 +731,7 @@ label {
   .workspace-topbar { align-items: stretch; flex-wrap: wrap; padding: 1rem 1rem 0; }
   .search-box { order: 3; width: 100%; max-width: none; }
   .workspace-content { padding: 1rem; }
-  .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards, .admin-row, .expense-grid { grid-template-columns: 1fr; }
+  .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards, .admin-row, .admin-chart-grid, .expense-grid { grid-template-columns: 1fr; }
   .share-card { align-items: flex-start; flex-direction: column; }
   .recommendation-grid, .guide-grid, .profile-info-grid, .two-column-list, .destination-gallery, .why-card, .insight-strip { grid-template-columns: 1fr; }
   .destination-gallery .gallery-main { height: 260px; }

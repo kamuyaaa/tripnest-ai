@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e2e2" stroke-width="1"/></pattern><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#111"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/><rect width="100%" height="100%" fill="url(#grid)"/><text x="700" y="42" text-anchor="middle" class="title">DATA FLOW DIAGRAM - LEVEL 1</text>
+<style>text{font-family:'Times New Roman',Times,serif;fill:#111}.title{font-size:26px;font-weight:bold}.label{font-size:18px}.small{font-size:15px}.tiny{font-size:13px}.box{fill:white;stroke:#111;stroke-width:2}.round{fill:white;stroke:#111;stroke-width:2}.line{stroke:#111;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke:#111;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#arrow)}.plain{stroke:#111;stroke-width:2;fill:none}.store{fill:white;stroke:#111;stroke-width:2}</style>
+<rect x="55" y="360" width="140" height="75" rx="0" class="box"/>
+<text x="125" y="403.5" text-anchor="middle" class="label">User</text>
+<rect x="365" y="115" width="210" height="75" rx="16" class="round"/>
+<text x="470" y="148.5" text-anchor="middle" class="label">1.0</text>
+<text x="470" y="168.5" text-anchor="middle" class="label">Manage Users</text>
+<rect x="365" y="275" width="210" height="75" rx="16" class="round"/>
+<text x="470" y="308.5" text-anchor="middle" class="label">2.0</text>
+<text x="470" y="328.5" text-anchor="middle" class="label">Manage Trips</text>
+<rect x="365" y="435" width="210" height="75" rx="16" class="round"/>
+<text x="470" y="468.5" text-anchor="middle" class="label">3.0</text>
+<text x="470" y="488.5" text-anchor="middle" class="label">Manage Expenses</text>
+<rect x="365" y="595" width="210" height="75" rx="16" class="round"/>
+<text x="470" y="618.5" text-anchor="middle" class="label">4.0</text>
+<text x="470" y="638.5" text-anchor="middle" class="label">Itinerary &amp;</text>
+<text x="470" y="658.5" text-anchor="middle" class="label">Recommendations</text>
+<path d="M 780 125 L 950 125 M 780 177 L 950 177 M 828 125 L 828 177" class="store"/>
+<text x="804" y="158" text-anchor="middle" class="label">D1</text><text x="838" y="158" class="label">Users</text>
+<path d="M 780 285 L 950 285 M 780 337 L 950 337 M 828 285 L 828 337" class="store"/>
+<text x="804" y="318" text-anchor="middle" class="label">D2</text><text x="838" y="318" class="label">Trips</text>
+<path d="M 780 445 L 970 445 M 780 497 L 970 497 M 828 445 L 828 497" class="store"/>
+<text x="804" y="478" text-anchor="middle" class="label">D3</text><text x="838" y="478" class="label">Expenses</text>
+<rect x="1070" y="585" width="180" height="75" rx="16" class="round"/>
+<text x="1160" y="618.5" text-anchor="middle" class="label">Generated</text>
+<text x="1160" y="638.5" text-anchor="middle" class="label">Itinerary</text>
+<path d="M 195 390 L 365 152" class="line"/>
+<text x="280" y="263" text-anchor="middle" class="small">User data</text>
+<path d="M 195 390 L 365 312" class="line"/>
+<text x="280" y="343" text-anchor="middle" class="small">Trip data</text>
+<path d="M 195 390 L 365 472" class="line"/>
+<text x="280" y="423" text-anchor="middle" class="small">Expense data</text>
+<path d="M 195 390 L 365 632" class="line"/>
+<text x="280" y="503" text-anchor="middle" class="small">Recommendation request</text>
+<path d="M 575 152 L 780 152" class="line"/>
+<text x="677.5" y="144" text-anchor="middle" class="small">User records</text>
+<path d="M 575 312 L 780 312" class="line"/>
+<text x="677.5" y="304" text-anchor="middle" class="small">Trip records</text>
+<path d="M 575 472 L 780 472" class="line"/>
+<text x="677.5" y="464" text-anchor="middle" class="small">Expense records</text>
+<path d="M 575 632 L 1070 622" class="line"/>
+<text x="822.5" y="619" text-anchor="middle" class="small">Generate from trip context</text>
+<path d="M 1070 650 L 575 650" class="line"/>
+<text x="822.5" y="642" text-anchor="middle" class="small">Itinerary suggestions</text>
+<rect x="40" y="810" width="1320" height="56" fill="white" stroke="#111" stroke-width="1"/>
+<text x="62" y="844" class="small" font-weight="bold">Legend:</text>
+<line x1="145" y1="838" x2="188" y2="838" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="197" y="844" class="tiny">rectangle = external user/output</text>
+<line x1="459.4" y1="838" x2="502.4" y2="838" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="511.4" y="844" class="tiny">rounded rectangle = process</text>
+<line x1="737.8" y1="838" x2="780.8" y2="838" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="789.8" y="844" class="tiny">open-ended store = data store</text>
+<line x1="1030.6" y1="838" x2="1073.6" y2="838" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="1082.6" y="844" class="tiny">AI is internal support behaviour, not an entity</text>
+</svg>

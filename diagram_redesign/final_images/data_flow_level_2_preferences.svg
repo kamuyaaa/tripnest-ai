@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="970" viewBox="0 0 1400 970">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e2e2" stroke-width="1"/></pattern><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#111"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/><rect width="100%" height="100%" fill="url(#grid)"/><text x="700" y="42" text-anchor="middle" class="title">DATA FLOW DIAGRAM - LEVEL 2: PREFERENCES &amp; RECOMMENDATIONS</text>
+<style>text{font-family:'Times New Roman',Times,serif;fill:#111}.title{font-size:26px;font-weight:bold}.label{font-size:18px}.small{font-size:15px}.tiny{font-size:13px}.box{fill:white;stroke:#111;stroke-width:2}.round{fill:white;stroke:#111;stroke-width:2}.line{stroke:#111;stroke-width:2;fill:none;marker-end:url(#arrow)}.dash{stroke:#111;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#arrow)}.plain{stroke:#111;stroke-width:2;fill:none}.store{fill:white;stroke:#111;stroke-width:2}</style>
+<rect x="560" y="70" width="250" height="64" rx="0" class="box"/>
+<text x="685" y="108" text-anchor="middle" class="label">User (Trip Member)</text>
+<rect x="560" y="190" width="250" height="78" rx="16" class="round"/>
+<text x="685" y="225" text-anchor="middle" class="label">3.1</text>
+<text x="685" y="245" text-anchor="middle" class="label">Update Preferences</text>
+<rect x="560" y="320" width="250" height="78" rx="16" class="round"/>
+<text x="685" y="355" text-anchor="middle" class="label">3.2</text>
+<text x="685" y="375" text-anchor="middle" class="label">Validate Preferences</text>
+<rect x="560" y="450" width="250" height="78" rx="16" class="round"/>
+<text x="685" y="485" text-anchor="middle" class="label">3.3</text>
+<text x="685" y="505" text-anchor="middle" class="label">Store Preferences</text>
+<rect x="560" y="580" width="250" height="78" rx="16" class="round"/>
+<text x="685" y="615" text-anchor="middle" class="label">3.4</text>
+<text x="685" y="635" text-anchor="middle" class="label">Build Recommendations</text>
+<rect x="560" y="710" width="250" height="78" rx="16" class="round"/>
+<text x="685" y="745" text-anchor="middle" class="label">3.5</text>
+<text x="685" y="765" text-anchor="middle" class="label">View Recommendations</text>
+<path d="M 1010 465 L 1290 465 M 1010 517 L 1290 517 M 1058 465 L 1058 517" class="store"/>
+<text x="1034" y="498" text-anchor="middle" class="label">D1</text><text x="1068" y="498" class="label">Preference Store</text>
+<rect x="100" y="735" width="220" height="64" rx="0" class="box"/>
+<text x="210" y="773" text-anchor="middle" class="label">User (Trip Member)</text>
+<path d="M 685 134 L 685 190" class="line"/>
+<text x="685" y="154" text-anchor="middle" class="small">Preferences</text>
+<path d="M 685 268 L 685 320" class="line"/>
+<text x="685" y="286" text-anchor="middle" class="small">Preference data</text>
+<path d="M 685 398 L 685 450" class="line"/>
+<text x="685" y="416" text-anchor="middle" class="small">Validated preferences</text>
+<path d="M 685 528 L 685 580" class="line"/>
+<text x="685" y="546" text-anchor="middle" class="small">Stored preferences</text>
+<path d="M 685 658 L 685 710" class="line"/>
+<text x="685" y="676" text-anchor="middle" class="small">Recommendation set</text>
+<path d="M 810 488 L 1010 490" class="line"/>
+<text x="910" y="481" text-anchor="middle" class="small">Store preferences</text>
+<path d="M 1010 520 L 810 360" class="line"/>
+<text x="910" y="432" text-anchor="middle" class="small">Existing preferences</text>
+<path d="M 685 788 L 210 735" class="line"/>
+<text x="447.5" y="753.5" text-anchor="middle" class="small">Displayed recommendations</text>
+<rect x="40" y="870" width="1320" height="56" fill="white" stroke="#111" stroke-width="1"/>
+<text x="62" y="904" class="small" font-weight="bold">Legend:</text>
+<line x1="145" y1="898" x2="188" y2="898" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="197" y="904" class="tiny">recommendations are generated from saved preferences and trip data</text>
+<line x1="704.2" y1="898" x2="747.2" y2="898" stroke="#111" stroke-width="2"  marker-end="url(#arrow)"/><text x="756.2" y="904" class="tiny">notifications are support behaviour, not an entity</text>
+</svg>
