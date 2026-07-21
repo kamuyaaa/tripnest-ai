@@ -85,12 +85,16 @@ export async function register(req, res, next) {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    await sendEmail({
+    const emailResult = await sendEmail({
       to: email,
       subject: 'Your TripNest AI verification code',
       text: `Your TripNest AI verification code is ${otp}. It expires in 10 minutes.`,
       html: `<p>Welcome to TripNest AI.</p><p>Your verification code is:</p><h1 style="letter-spacing:6px">${otp}</h1><p>This code expires in 10 minutes.</p>`,
     });
+
+    if (!emailResult.sent) {
+      return res.status(503).json({ message: 'We could not send the verification email. Please contact support or try again later.' });
+    }
 
     res.status(202).json({ message: 'Verification code sent. Enter the OTP to finish creating your account.', email: normalizedEmail });
   } catch (error) {

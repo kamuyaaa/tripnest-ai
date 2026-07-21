@@ -368,7 +368,11 @@ export async function inviteToTrip(req, res, next) {
       trip: trip._id,
     });
 
-    res.json({ message: 'Invitation created', email: emailResult });
+    res.json({
+      message: emailResult.sent ? 'Invitation sent by email' : 'Invitation was created, but the email could not be delivered. Share the invite link directly instead.',
+      email: emailResult,
+      shareUrl,
+    });
   } catch (error) {
     next(error);
   }
