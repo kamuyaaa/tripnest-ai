@@ -629,7 +629,8 @@ label {
 .admin-auth { background: #eef7f5; min-height: 100vh; }
 .auth-icon { align-items: center; background: #e0f7f3; border-radius: 999px; color: #0ea5a3; display: inline-flex; height: 58px; justify-content: center; width: 58px; }
 .compact-stats { margin-bottom: 1.2rem; }
-.admin-grid { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) 360px; }
+.admin-grid { align-items: start; display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) 360px; }
+.admin-grid > .builder-card { align-content: start; }
 .admin-search { align-items: center; display: flex; gap: 0.7rem; margin-bottom: 1rem; }
 .admin-search input { flex: 1; }
 .admin-table { display: grid; gap: 0.7rem; }
