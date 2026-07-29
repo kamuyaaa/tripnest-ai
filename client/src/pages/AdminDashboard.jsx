@@ -98,7 +98,6 @@ export default function AdminDashboard() {
 
   function renderOverview() {
     return <>
-      <div className="stats-grid compact-stats">{statCards.map(([label, value, helper]) => <article className="stat-card teal" key={label}><div><p>{label}</p><strong>{value}</strong><span>{helper}</span></div><Activity size={28} /></article>)}</div>
       <section className="admin-command-center" aria-labelledby="admin-insights-title">
         <div className="section-heading"><div><h2 id="admin-insights-title">Platform overview</h2><span>Live metrics for the TripNest AI workspace</span></div><button className="outline-button" type="button" onClick={() => loadAdminData(search)}>Refresh data</button></div>
         <div className="admin-chart-grid">
@@ -108,6 +107,7 @@ export default function AdminDashboard() {
           <article className="admin-chart-card"><h4>Most planned destinations</h4><div className="destination-bars">{adminReport.popularDestinations?.length ? adminReport.popularDestinations.slice(0, 4).map((item) => <div key={item.destination}><span>{item.destination || 'Unspecified'}</span><strong>{item.trips}</strong><i style={{ width: `${Math.max(12, (item.trips / adminReport.popularDestinations[0].trips) * 100)}%` }} /></div>) : <p className="status-text">Destination trends will appear after trips are created.</p>}</div></article>
         </div>
       </section>
+      <div className="stats-grid compact-stats">{statCards.map(([label, value, helper]) => <article className="stat-card teal" key={label}><div><p>{label}</p><strong>{value}</strong><span>{helper}</span></div><Activity size={28} /></article>)}</div>
     </>;
   }
 
