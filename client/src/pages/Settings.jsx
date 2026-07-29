@@ -161,16 +161,16 @@ export default function Settings() {
 
         <aside className="settings-side">
           <article className="side-card">
-            <h2>Profile & travel setup</h2>
-            <p>Edit your personal details, travel preferences, passport information, documents, and profile photo.</p>
-            <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>Edit profile setup</button>
+            <h2>{t('profileTravelSetup', 'Profile & travel setup')}</h2>
+            <p>{t('profileTravelCopy', 'Edit your personal details, travel preferences, passport information, documents, and profile photo.')}</p>
+            <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>{t('editProfileSetup', 'Edit profile setup')}</button>
           </article>
           <form className="side-card" id="security-settings" onSubmit={handlePasswordSubmit}>
-            <h2><Lock size={20} /> Change Password</h2>
-            <label>Current Password<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
-            <label>New Password<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label>
-            <label>Confirm New Password<input name="confirmPassword" type="password" value={passwords.confirmPassword} onChange={updatePassword} required /></label>
-            <button className="primary-action" type="submit"><Save size={18} /> Update Password</button>
+            <h2><Lock size={20} /> {t('changePassword', 'Change Password')}</h2>
+            <label>{t('currentPassword', 'Current Password')}<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
+            <label>{t('newPassword', 'New Password')}<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label>
+            <label>{t('confirmNewPassword', 'Confirm New Password')}<input name="confirmPassword" type="password" value={passwords.confirmPassword} onChange={updatePassword} required /></label>
+            <button className="primary-action" type="submit"><Save size={18} /> {t('updatePassword', 'Update Password')}</button>
             {status && <p className="success-text">{status}</p>}
             {error && <p className="error-text">{error}</p>}
           </form>
@@ -187,13 +187,13 @@ export default function Settings() {
 
           <article className="side-card" id="privacy-settings">
             <h2><Lock size={20} /> {t('privacy', 'Privacy')}</h2>
-            <label>Profile visibility<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">Trip members</option><option value="private">Only me</option></select></label>
-            <label className="toggle-row"><span>Share trip activity with trip members</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label>
+            <label>{t('profileVisibility', 'Profile visibility')}<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">{t('tripMembers', 'Trip members')}</option><option value="private">{t('onlyMe', 'Only me')}</option></select></label>
+            <label className="toggle-row"><span>{t('shareTripActivity', 'Share trip activity with trip members')}</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label>
           </article>
 
           <article className="side-card danger-card">
-            <h2><AlertTriangle size={20} /> Account</h2>
-            <p>Sign out of this device or permanently delete your account and all data.</p>
+            <h2><AlertTriangle size={20} /> {t('account', 'Account')}</h2>
+            <p>{t('accountCopy', 'Sign out of this device or permanently delete your account and all data.')}</p>
             <button className="logout-danger" type="button" onClick={handleLogout}><LogOut size={17} /> Logout</button>
             <button type="button" onClick={() => { setDeleteModalOpen(true); setDeletePassword(''); setDeleteError(''); }} disabled={deleting}>Delete Account</button>
             {error && <p className="error-text">{error}</p>}

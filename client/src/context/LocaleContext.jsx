@@ -25,6 +25,20 @@ const translations = {
   ar: { dashboard: 'لوحة التحكم', trips: 'رحلاتي', createTrip: 'إنشاء رحلة', suggestions: 'اقتراحات الرحلات', profile: 'الملف الشخصي', settings: 'الإعدادات', logout: 'تسجيل الخروج', searchTrips: 'ابحث عن وجهات ورحلات...', notifications: 'الإشعارات', markAllRead: 'وضع علامة مقروء على الكل', settingsTitle: 'الإعدادات', settingsSubtitle: 'أدر تفضيلاتك وخصص تجربة TripNest AI.', appearance: 'المظهر', language: 'اللغة', currency: 'العملة', timeZone: 'المنطقة الزمنية', notificationsSettings: 'الإشعارات', privacy: 'الخصوصية', security: 'الأمان', emailPreferences: 'تفضيلات البريد الإلكتروني', save: 'حفظ' },
 };
 
+const settingsPanelTranslations = {
+  fr: {
+    profileTravelSetup: 'Profil et configuration de voyage',
+    profileTravelCopy: 'Modifiez vos informations personnelles, vos preferences de voyage, votre passeport, vos documents et votre photo de profil.',
+    editProfileSetup: 'Modifier le profil',
+    changePassword: 'Changer le mot de passe', currentPassword: 'Mot de passe actuel', newPassword: 'Nouveau mot de passe', confirmNewPassword: 'Confirmer le nouveau mot de passe', updatePassword: 'Mettre a jour le mot de passe',
+    profileVisibility: 'Visibilite du profil', tripMembers: 'Membres du voyage', onlyMe: 'Moi uniquement', shareTripActivity: 'Partager l activite avec les membres du voyage',
+    account: 'Compte', accountCopy: 'Deconnectez-vous de cet appareil ou supprimez definitivement votre compte et toutes vos donnees.', logout: 'Se deconnecter',
+  },
+  sw: { profileTravelSetup: 'Wasifu na maandalizi ya safari', editProfileSetup: 'Hariri wasifu', changePassword: 'Badilisha nenosiri', currentPassword: 'Nenosiri la sasa', newPassword: 'Nenosiri jipya', confirmNewPassword: 'Thibitisha nenosiri jipya', updatePassword: 'Sasisha nenosiri', profileVisibility: 'Mwonekano wa wasifu', tripMembers: 'Wanachama wa safari', onlyMe: 'Mimi pekee', account: 'Akaunti', logout: 'Ondoka' },
+  es: { profileTravelSetup: 'Perfil y configuracion de viaje', editProfileSetup: 'Editar perfil', changePassword: 'Cambiar contrasena', currentPassword: 'Contrasena actual', newPassword: 'Nueva contrasena', confirmNewPassword: 'Confirmar nueva contrasena', updatePassword: 'Actualizar contrasena', profileVisibility: 'Visibilidad del perfil', tripMembers: 'Miembros del viaje', onlyMe: 'Solo yo', account: 'Cuenta', logout: 'Cerrar sesion' },
+  de: { profileTravelSetup: 'Profil und Reiseeinrichtung', editProfileSetup: 'Profil bearbeiten', changePassword: 'Passwort andern', currentPassword: 'Aktuelles Passwort', newPassword: 'Neues Passwort', confirmNewPassword: 'Neues Passwort bestatigen', updatePassword: 'Passwort aktualisieren', profileVisibility: 'Profilsichtbarkeit', tripMembers: 'Reisemitglieder', onlyMe: 'Nur ich', account: 'Konto', logout: 'Abmelden' },
+};
+
 const LocaleContext = createContext({ language: 'English', code: 'en', t: (_key, fallback) => fallback });
 
 export function LocaleProvider({ children }) {
@@ -37,7 +51,7 @@ export function LocaleProvider({ children }) {
     document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   }, [code]);
 
-  const value = useMemo(() => ({ language, code, t: (key, fallback = key) => translations[code]?.[key] || fallback }), [language, code]);
+  const value = useMemo(() => ({ language, code, t: (key, fallback = key) => translations[code]?.[key] || settingsPanelTranslations[code]?.[key] || fallback }), [language, code]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
