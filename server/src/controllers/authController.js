@@ -216,7 +216,12 @@ export async function updateProfile(req, res, next) {
           ...((req.user.preferences?.notifications?.toObject?.() ?? req.user.preferences?.notifications) || {}),
           ...nextPreferences.notifications,
         },
+        privacy: {
+          ...((req.user.preferences?.privacy?.toObject?.() ?? req.user.preferences?.privacy) || {}),
+          ...nextPreferences.privacy,
+        },
       };
+      if (nextPreferences.language) req.user.language = nextPreferences.language;
     }
 
     await req.user.save();

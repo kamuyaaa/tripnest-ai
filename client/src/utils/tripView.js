@@ -8,7 +8,8 @@ export function daysBetween(startDate, endDate) {
 
 export function formatTripDateRange(startDate, endDate) {
   if (!startDate || !endDate) return 'Dates not set';
-  const formatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const timeZone = document.documentElement.dataset.timeZone || undefined;
+  const formatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
   return `${formatter.format(new Date(startDate))} - ${formatter.format(new Date(endDate))}`;
 }
 

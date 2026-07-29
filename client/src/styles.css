@@ -466,6 +466,9 @@ label {
 .settings-grid { grid-template-columns: minmax(0, 1fr) 420px; }
 .settings-list { background: #fff; border: 1px solid #e7edf5; border-radius: 8px; overflow: hidden; }
 .settings-row { align-items: center; border-bottom: 1px solid #e7edf5; display: grid; gap: 1.2rem; grid-template-columns: 56px minmax(0, 1fr) 260px; padding: 1.4rem; }
+.settings-row-button { background: transparent; border-left: 0; border-right: 0; border-top: 0; color: inherit; cursor: pointer; font: inherit; text-align: left; width: 100%; }
+.settings-row-button:hover { background: #f7fbff; }
+.settings-row-button > svg:last-child { justify-self: end; }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
 .settings-row p { color: #526079; margin: 0; }

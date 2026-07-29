@@ -16,6 +16,10 @@ export default function MyTrips() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [activeTab, setActiveTab] = useState('All Trips');
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -37,9 +41,22 @@ export default function MyTrips() {
 
   const trips = useMemo(() => {
     const query = searchParams.get('search')?.trim().toLowerCase() || '';
-    const normalized = databaseTrips.map(normalizeTrip);
-    return query ? normalized.filter((trip) => [trip.title, trip.destination, trip.country, trip.description].some((value) => String(value || '').toLowerCase().includes(query))) : normalized;
-  }, [databaseTrips, searchParams]);
+    let normalized = databaseTrips.map(normalizeTrip);
+    if (query) normalized = normalized.filter((trip) => [trip.title, trip.destination, trip.country, trip.description].some((value) => String(value || '').toLowerCase().includes(query)));
+
+    const matchesTab = {
+      'All Trips': () => true,
+      Upcoming: (trip) => trip.raw.status === 'active' || (trip.raw.status === 'planning' && Boolean(trip.raw.itineraryGeneratedAt)),
+      Completed: (trip) => trip.raw.status === 'completed',
+      Drafts: (trip) => trip.raw.status === 'planning' && !trip.raw.itineraryGeneratedAt,
+      Cancelled: (trip) => trip.raw.status === 'cancelled',
+    };
+    normalized = normalized.filter(matchesTab[activeTab]);
+    return normalized.sort((left, right) => {
+      if (activeTab === 'Upcoming') return new Date(left.raw.startDate) - new Date(right.raw.startDate);
+      return new Date(right.raw.createdAt || right.raw.startDate) - new Date(left.raw.createdAt || left.raw.startDate);
+    });
+  }, [activeTab, databaseTrips, searchParams]);
 
   async function confirmDeleteTrip() {
     if (!deleteTarget) return;
@@ -56,6 +73,21 @@ export default function MyTrips() {
     }
   }
 
+  async function confirmCancelTrip() {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    setCancelError('');
+    try {
+      const response = await http.post(`/trips/${cancelTarget.id}/cancel`);
+      setDatabaseTrips((current) => current.map((trip) => String(trip._id) === String(cancelTarget.id) ? response.data.trip : trip));
+      setCancelTarget(null);
+    } catch (requestError) {
+      setCancelError(requestError.response?.data?.message || 'Could not cancel this trip.');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <section>
       <PageTitle
@@ -67,7 +99,7 @@ export default function MyTrips() {
 
       <div className="trips-list-panel">
         <div className="tabs-row">
-          {tabs.map((tab, index) => <button className={index === 0 ? 'tab active' : 'tab'} type="button" key={tab}>{tab}</button>)}
+          {tabs.map((tab) => <button className={activeTab === tab ? 'tab active' : 'tab'} type="button" onClick={() => setActiveTab(tab)} key={tab}>{tab}</button>)}
         </div>
 
         <div className="trip-list">
@@ -93,6 +125,7 @@ export default function MyTrips() {
               <div className="trip-row-menu">
                 <button className="ghost-icon" aria-label={`More options for ${trip.title}`} type="button" onClick={() => setOpenMenu((current) => current === trip.id ? null : trip.id)}><MoreVertical size={22} /></button>
                 {openMenu === trip.id && <div className="trip-menu" role="menu">
+                  {!['completed', 'cancelled'].includes(trip.raw.status) && <button type="button" onClick={() => { setCancelTarget(trip); setOpenMenu(null); setCancelError(''); }}>Cancel trip</button>}
                   <button type="button" onClick={() => { setDeleteTarget(trip); setOpenMenu(null); setDeleteError(''); }}>Delete trip</button>
                 </div>}
               </div>
@@ -108,6 +141,14 @@ export default function MyTrips() {
           <p>This permanently removes the trip, itinerary, expenses, and invitations. This cannot be undone.</p>
           {deleteError && <p className="error-text">{deleteError}</p>}
           <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</button><button className="danger-button" type="button" onClick={confirmDeleteTrip} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete trip'}</button></div>
+        </div>
+      </div>}
+      {cancelTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !cancelling) setCancelTarget(null); }}>
+        <div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-trip-title">
+          <h2 id="cancel-trip-title">Cancel {cancelTarget.title}?</h2>
+          <p>This trip will move to Cancelled. Its itinerary, members, expenses, and history will be kept.</p>
+          {cancelError && <p className="error-text">{cancelError}</p>}
+          <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setCancelTarget(null)} disabled={cancelling}>Keep trip</button><button className="danger-button" type="button" onClick={confirmCancelTrip} disabled={cancelling}>{cancelling ? 'Cancelling...' : 'Cancel trip'}</button></div>
         </div>
       </div>}
     </section>

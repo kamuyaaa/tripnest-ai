@@ -22,13 +22,14 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 import http from '../api/http.js';
 
 const navItems = [
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'My Trips', path: '/trips', icon: Briefcase },
-  { label: 'Create Trip', path: '/trips/new', icon: PlusCircle },
-  { label: 'Trip Suggestions', path: '/suggestions', icon: MapPinned },
+  { label: 'Dashboard', translationKey: 'dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { label: 'My Trips', translationKey: 'trips', path: '/trips', icon: Briefcase },
+  { label: 'Create Trip', translationKey: 'createTrip', path: '/trips/new', icon: PlusCircle },
+  { label: 'Trip Suggestions', translationKey: 'suggestions', path: '/suggestions', icon: MapPinned },
 ];
 
 const adminNavItems = [
@@ -44,6 +45,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { t } = useLocale();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -108,10 +110,10 @@ export default function AppLayout() {
         </div>
 
         <nav className="sidebar-nav">
-          {visibleNavItems.map(({ label, path, icon: Icon }) => (
+          {visibleNavItems.map(({ label, translationKey, path, icon: Icon }) => (
             <NavLink key={path} to={path} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
               <Icon size={20} />
-              <span>{label}</span>
+              <span>{t(translationKey, label)}</span>
             </NavLink>
           ))}
           {user?.role === 'admin' && <div className="sidebar-admin-group">
@@ -124,8 +126,8 @@ export default function AppLayout() {
         </nav>
 
         <div className="sidebar-lower">
-          <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><User size={20} /><span>Profile</span></NavLink>
-          <NavLink to="/settings" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><Settings size={20} /><span>Settings</span></NavLink>
+          <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><User size={20} /><span>{t('profile', 'Profile')}</span></NavLink>
+          <NavLink to="/settings" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}><Settings size={20} /><span>{t('settings', 'Settings')}</span></NavLink>
         </div>
 
         <div className="premium-card">
@@ -140,7 +142,7 @@ export default function AppLayout() {
         <header className="workspace-topbar">
           <form className="search-box" onSubmit={submitTripSearch}>
             <Search size={19} />
-            <input value={tripSearch} onChange={(event) => setTripSearch(event.target.value)} placeholder="Search destinations, trips..." aria-label="Search trips" />
+            <input value={tripSearch} onChange={(event) => setTripSearch(event.target.value)} placeholder={t('searchTrips', 'Search destinations, trips...')} aria-label={t('searchTrips', 'Search trips')} />
             <button type="submit" aria-label="Search trips"><Search size={19} /></button>
           </form>
           <button className="icon-button notification-trigger" type="button" aria-label="Notifications" onClick={() => setNotificationsOpen((open) => !open)}>
@@ -148,7 +150,7 @@ export default function AppLayout() {
             {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
           {notificationsOpen && <div className="notification-panel">
-            <div className="notification-panel-head"><strong>Notifications</strong><button type="button" onClick={markAllNotificationsRead} disabled={!unreadCount}>Mark all read</button></div>
+            <div className="notification-panel-head"><strong>{t('notifications', 'Notifications')}</strong><button type="button" onClick={markAllNotificationsRead} disabled={!unreadCount}>{t('markAllRead', 'Mark all read')}</button></div>
             {notifications.length ? notifications.map((notification) => {
               const isSettlementRequest = notification.type === 'debt_settlement_requested' && notification.metadata?.settlementId;
               return <div className={`notification-item${notification.readAt ? '' : ' unread'}`} key={notification._id}><button className="notification-copy" type="button" onClick={() => markNotificationRead(notification._id)}><strong>{notification.title}</strong><span>{notification.message}</span><small>{new Date(notification.createdAt).toLocaleString()}</small></button>{isSettlementRequest && <div className="notification-actions"><button type="button" className="notification-decline" onClick={() => respondToSettlement(notification, 'decline')}>Decline</button><button type="button" className="notification-accept" onClick={() => respondToSettlement(notification, 'accept')}>Accept</button></div>}</div>;

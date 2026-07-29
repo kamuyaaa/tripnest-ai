@@ -2,18 +2,13 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Bell, ChevronRight, Globe2, Lock, LogOut, Mail, Palette, Save, Shield, Wallet, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useLocale } from '../context/LocaleContext.jsx';
 import { currencies } from '../utils/currency.js';
-
-const staticSettingRows = [
-  { icon: Bell, title: 'Notifications', detail: 'Manage your notification preferences.' },
-  { icon: Lock, title: 'Privacy', detail: 'Manage your privacy and data settings.' },
-  { icon: Shield, title: 'Security', detail: 'Manage password and security preferences.' },
-  { icon: Mail, title: 'Email Preferences', detail: 'Manage your email communication settings.' },
-];
 
 export default function Settings() {
   const navigate = useNavigate();
   const { user, changePassword, updatePreferences, deleteAccount, logout } = useAuth();
+  const { t } = useLocale();
   const [deleting, setDeleting] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -21,7 +16,8 @@ export default function Settings() {
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [toggles, setToggles] = useState({ tripReminders: true, bookingConfirmations: true, priceAlerts: true, marketingOffers: false });
+  const [toggles, setToggles] = useState({ tripReminders: true, bookingConfirmations: true, priceAlerts: true, marketingOffers: false, emailUpdates: true });
+  const [privacy, setPrivacy] = useState({ profileVisibility: 'trip_members', shareTripActivity: true });
   const [preferences, setPreferences] = useState({ theme: 'light', language: 'English', currency: 'KES', timeZone: 'Africa/Nairobi' });
 
   useEffect(() => {
@@ -36,6 +32,11 @@ export default function Settings() {
       bookingConfirmations: user?.preferences?.notifications?.bookingConfirmations ?? true,
       priceAlerts: user?.preferences?.notifications?.priceAlerts ?? true,
       marketingOffers: user?.preferences?.notifications?.marketingOffers ?? false,
+      emailUpdates: user?.preferences?.notifications?.emailUpdates ?? true,
+    });
+    setPrivacy({
+      profileVisibility: user?.preferences?.privacy?.profileVisibility || 'trip_members',
+      shareTripActivity: user?.preferences?.privacy?.shareTripActivity ?? true,
     });
   }, [user]);
 
@@ -63,7 +64,7 @@ export default function Settings() {
   }
 
   async function savePreference(nextPreferences) {
-    setPreferences(nextPreferences);
+    setPreferences((current) => ({ ...current, ...nextPreferences }));
     setStatus('');
     setError('');
     try {
@@ -83,6 +84,16 @@ export default function Settings() {
     const nextToggles = { ...toggles, [key]: !toggles[key] };
     setToggles(nextToggles);
     savePreference({ ...preferences, notifications: nextToggles });
+  }
+
+  function updatePrivacy(key, value) {
+    const nextPrivacy = { ...privacy, [key]: value };
+    setPrivacy(nextPrivacy);
+    savePreference({ ...preferences, privacy: nextPrivacy });
+  }
+
+  function scrollToSetting(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function handleLogout() {
@@ -109,37 +120,42 @@ export default function Settings() {
   return (
     <section>
       <div className="screen-title">
-        <div><h1>Settings</h1><p>Manage your preferences and customize your TripNest AI experience.</p></div>
+        <div><h1>{t('settingsTitle', 'Settings')}</h1><p>{t('settingsSubtitle', 'Manage your preferences and customize your TripNest AI experience.')}</p></div>
       </div>
 
       <div className="settings-grid">
         <div className="settings-list">
           <article className="settings-row">
             <Palette size={24} />
-            <div><h2>Appearance</h2><p>Customize theme, colors, and display preferences.</p></div>
+            <div><h2>{t('appearance', 'Appearance')}</h2><p>Customize theme, colors, and display preferences.</p></div>
             <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option></select>
           </article>
           <article className="settings-row">
             <Globe2 size={24} />
-            <div><h2>Language</h2><p>Choose your preferred language.</p></div>
+            <div><h2>{t('language', 'Language')}</h2><p>Choose your preferred language. Navigation and settings update across the app.</p></div>
             <select name="language" value={preferences.language} onChange={updatePreference}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>German</option><option>Arabic</option></select>
           </article>
           <article className="settings-row">
             <Wallet size={24} />
-            <div><h2>Currency</h2><p>Select your default currency.</p></div>
+            <div><h2>{t('currency', 'Currency')}</h2><p>Select your default currency.</p></div>
             <select name="currency" value={preferences.currency} onChange={updatePreference}>{currencies.map((currency) => <option value={currency.code} key={currency.code}>{currency.label}</option>)}</select>
           </article>
           <article className="settings-row">
             <Clock size={24} />
-            <div><h2>Time Zone</h2><p>Select your current time zone.</p></div>
+            <div><h2>{t('timeZone', 'Time Zone')}</h2><p>Select your current time zone.</p></div>
             <select name="timeZone" value={preferences.timeZone} onChange={updatePreference}><option value="Africa/Nairobi">(GMT+3:00) Nairobi</option><option value="UTC">UTC</option><option value="America/New_York">New York</option><option value="Europe/London">London</option></select>
           </article>
-          {staticSettingRows.map(({ icon: Icon, title, detail }) => (
-            <article className="settings-row" key={title}>
+          {[
+            { id: 'notification-settings', icon: Bell, title: t('notificationsSettings', 'Notifications'), detail: 'Manage your notification preferences.' },
+            { id: 'privacy-settings', icon: Lock, title: t('privacy', 'Privacy'), detail: 'Control who can see your profile and activity.' },
+            { id: 'security-settings', icon: Shield, title: t('security', 'Security'), detail: 'Manage password and security preferences.' },
+            { id: 'notification-settings', icon: Mail, title: t('emailPreferences', 'Email Preferences'), detail: 'Choose the email updates you receive.' },
+          ].map(({ id, icon: Icon, title, detail }) => (
+            <button className="settings-row settings-row-button" type="button" key={title} onClick={() => scrollToSetting(id)}>
               <Icon size={24} />
               <div><h2>{title}</h2><p>{detail}</p></div>
               <ChevronRight size={22} />
-            </article>
+            </button>
           ))}
         </div>
 
@@ -149,7 +165,7 @@ export default function Settings() {
             <p>Edit your personal details, travel preferences, passport information, documents, and profile photo.</p>
             <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>Edit profile setup</button>
           </article>
-          <form className="side-card" onSubmit={handlePasswordSubmit}>
+          <form className="side-card" id="security-settings" onSubmit={handlePasswordSubmit}>
             <h2><Lock size={20} /> Change Password</h2>
             <label>Current Password<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
             <label>New Password<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label>
@@ -159,14 +175,20 @@ export default function Settings() {
             {error && <p className="error-text">{error}</p>}
           </form>
 
-          <article className="side-card">
-            <h2><Bell size={20} /> Notification Preferences</h2>
+          <article className="side-card" id="notification-settings">
+            <h2><Bell size={20} /> {t('notificationsSettings', 'Notification Preferences')}</h2>
             {Object.entries(toggles).map(([key, enabled]) => (
               <label className="toggle-row" key={key}>
-                <span>{key.replace(/([A-Z])/g, ' $1')}</span>
+                <span>{key === 'emailUpdates' ? t('emailPreferences', 'Email updates') : key.replace(/([A-Z])/g, ' $1')}</span>
                 <input type="checkbox" checked={enabled} onChange={() => updateNotification(key)} />
               </label>
             ))}
+          </article>
+
+          <article className="side-card" id="privacy-settings">
+            <h2><Lock size={20} /> {t('privacy', 'Privacy')}</h2>
+            <label>Profile visibility<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">Trip members</option><option value="private">Only me</option></select></label>
+            <label className="toggle-row"><span>Share trip activity with trip members</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label>
           </article>
 
           <article className="side-card danger-card">

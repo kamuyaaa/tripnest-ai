@@ -34,6 +34,10 @@ export function AuthProvider({ children }) {
     document.documentElement.dataset.theme = theme;
   }, [user?.preferences?.theme]);
 
+  useEffect(() => {
+    document.documentElement.dataset.timeZone = user?.preferences?.timeZone || 'Africa/Nairobi';
+  }, [user?.preferences?.timeZone]);
+
   async function register(formData) {
     return http.post('/auth/register', formData);
   }

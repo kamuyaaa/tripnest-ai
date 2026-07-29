@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { approveTripItinerary, completeTrip, createTrip, deleteTrip, generateTripItinerary, getTrip, getTripShare, inviteToTrip, joinTrip, leaveTrip, listTripSuggestions, listTrips, removeSavedSuggestion, saveTripSuggestion, searchTripLocations, searchTripMedia, startTrip, voteOnItinerary } from '../controllers/tripController.js';
+import { approveTripItinerary, cancelTrip, completeTrip, createTrip, deleteTrip, generateTripItinerary, getTrip, getTripShare, inviteToTrip, joinTrip, leaveTrip, listTripSuggestions, listTrips, removeSavedSuggestion, saveTripSuggestion, searchTripLocations, searchTripMedia, startTrip, voteOnItinerary } from '../controllers/tripController.js';
 import { acceptDebtSettlement, addExpense, declineDebtSettlement, deleteExpense, listExpenses, requestDebtSettlement, settleDebt, updateExpense } from '../controllers/expenseController.js';
 import requireAuth from '../middleware/auth.js';
 
@@ -20,6 +20,7 @@ router.post('/:id/itinerary', generateTripItinerary);
 router.post('/:id/itinerary/approve', approveTripItinerary);
 router.post('/:id/start', startTrip);
 router.post('/:id/complete', completeTrip);
+router.post('/:id/cancel', cancelTrip);
 router.post('/:id/itinerary/vote', voteOnItinerary);
 router.post('/:id/leave', leaveTrip);
 router.delete('/:id', deleteTrip);

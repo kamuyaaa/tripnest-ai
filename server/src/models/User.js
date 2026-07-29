@@ -97,6 +97,11 @@ const userSchema = new mongoose.Schema(
         bookingConfirmations: { type: Boolean, default: true },
         priceAlerts: { type: Boolean, default: true },
         marketingOffers: { type: Boolean, default: false },
+        emailUpdates: { type: Boolean, default: true },
+      },
+      privacy: {
+        profileVisibility: { type: String, enum: ['private', 'trip_members'], default: 'trip_members' },
+        shareTripActivity: { type: Boolean, default: true },
       },
     },
     accountStatus: {

@@ -125,7 +125,7 @@ export async function searchTripMedia(req, res) {
 export async function listTrips(req, res, next) {
   try {
     const trips = await Trip.find({ $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] })
-      .sort({ createdAt: -1 })
+      .sort({ startDate: 1, createdAt: -1 })
       .populate('members.user', 'fullName email profilePicture');
     res.json({ trips: await Promise.all(trips.map((trip) => withDisplayBudget(trip, req.user.preferences?.currency))) });
   } catch (error) {
@@ -265,6 +265,24 @@ export async function deleteTrip(req, res, next) {
   }
 }
 
+export async function cancelTrip(req, res, next) {
+  try {
+    const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
+    if (!trip) return res.status(404).json({ message: 'Trip not found or you are not the owner' });
+    if (trip.status === 'completed') return res.status(400).json({ message: 'Completed trips cannot be cancelled.' });
+    if (trip.status === 'cancelled') return res.status(400).json({ message: 'This trip is already cancelled.' });
+
+    trip.status = 'cancelled';
+    await trip.save();
+    await logActivity({ actor: req.user._id, trip: trip._id, type: 'trip_cancelled', message: `Cancelled trip ${trip.tripName}` });
+    await notifyUsers({ recipients: joinedMemberIds(trip).filter((id) => String(id) !== String(req.user._id)), actor: req.user._id, trip: trip._id, type: 'trip_cancelled', title: 'Trip cancelled', message: `${trip.tripName} was cancelled by the trip owner.` });
+
+    res.json({ message: 'Trip cancelled successfully', trip: await withDisplayBudget(trip, req.user.preferences?.currency) });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function generateTripItinerary(req, res, next) {
   try {
     const trip = await Trip.findOne({ _id: req.params.id, $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] });
@@ -335,6 +353,7 @@ export async function startTrip(req, res, next) {
   try {
     const trip = await Trip.findOne({ _id: req.params.id, creator: req.user._id });
     if (!trip) return res.status(404).json({ message: 'Trip not found' });
+    if (trip.status === 'cancelled') return res.status(400).json({ message: 'A cancelled trip cannot be started.' });
     if (!trip.itinerary || !trip.itineraryApprovedAt) return res.status(400).json({ message: 'Approve the itinerary before starting the trip' });
     if (trip.status === 'active') return res.status(400).json({ message: 'This trip is already active.' });
 
@@ -412,8 +431,8 @@ export async function inviteToTrip(req, res, next) {
     if (!trip) {
       return res.status(404).json({ message: 'Trip not found' });
     }
-    if (trip.status === 'active') {
-      return res.status(400).json({ message: 'Members cannot be added after a trip has started because expenses and balances are already being calculated.' });
+    if (trip.status !== 'planning') {
+      return res.status(400).json({ message: 'Members can only be added while a trip is still being planned.' });
     }
 
     if (!email) {
@@ -462,8 +481,8 @@ export async function joinTrip(req, res, next) {
     if (!trip) {
       return res.status(404).json({ message: 'Invite link is invalid or expired' });
     }
-    if (trip.status === 'active') {
-      return res.status(400).json({ message: 'This trip has already started and is no longer accepting new members.' });
+    if (trip.status !== 'planning') {
+      return res.status(400).json({ message: 'This trip is no longer accepting new members.' });
     }
 
     const member = trip.members.find((item) => String(item.user || '') === String(req.user._id) || item.email === req.user.email);
