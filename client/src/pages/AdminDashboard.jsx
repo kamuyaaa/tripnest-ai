@@ -6,30 +6,22 @@ import {
   ChevronLeft,
   ChevronRight,
   FileWarning,
-  LayoutDashboard,
   Search,
-  Settings2,
   ShieldCheck,
   Trash2,
   UserCog,
   UsersRound,
 } from 'lucide-react';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useSearchParams } from 'react-router-dom';
 import http from '../api/http.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const sections = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'users', label: 'Users', icon: UsersRound },
-  { id: 'reports', label: 'Reports', icon: FileWarning },
-  { id: 'system', label: 'System report', icon: BarChart3 },
-  { id: 'activity', label: 'Activity log', icon: Activity },
-  { id: 'settings', label: 'Admin settings', icon: Settings2 },
-];
-
 export default function AdminDashboard() {
   const { user, updateProfile } = useAuth();
-  const [activeSection, setActiveSection] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSection = searchParams.get('section') || 'overview';
+  const activeSection = ['overview', 'users', 'reports', 'system', 'activity', 'settings'].includes(requestedSection) ? requestedSection : 'overview';
   const [stats, setStats] = useState({});
   const [users, setUsers] = useState([]);
   const [reports, setReports] = useState([]);
@@ -95,6 +87,7 @@ export default function AdminDashboard() {
   ], [users]);
   const activityData = useMemo(() => (adminReport.userActivity || []).slice(0, 5).map((item) => ({ name: String(item.type || 'activity').replaceAll('_', ' '), total: item.count })), [adminReport.userActivity]);
   const openReports = reports.filter((report) => (report.payload?.status || 'open') !== 'closed').length;
+  const selectSection = (section) => setSearchParams(section === 'overview' ? {} : { section });
 
   function renderOverview() {
     return <>
@@ -103,7 +96,7 @@ export default function AdminDashboard() {
         <div className="admin-chart-grid">
           <article className="admin-chart-card"><h4>Account status</h4><ResponsiveContainer width="100%" height={190}><PieChart><Pie data={accountStatusData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={74} paddingAngle={3}>{accountStatusData.map((item) => <Cell key={item.name} fill={item.color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="admin-chart-legend">{accountStatusData.map((item) => <span key={item.name}><i style={{ background: item.color }} />{item.name}: <strong>{item.value}</strong></span>)}</div></article>
           <article className="admin-chart-card"><h4>Activity by type</h4><ResponsiveContainer width="100%" height={190}><BarChart data={activityData} margin={{ top: 8, right: 4, left: -22, bottom: 0 }}><XAxis dataKey="name" tick={{ fontSize: 11 }} tickFormatter={(value) => value.length > 11 ? `${value.slice(0, 11)}…` : value} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="total" name="Activities" fill="#5b35e5" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer>{!activityData.length && <p className="status-text">Activity will appear as people use the platform.</p>}</article>
-          <article className="admin-chart-card admin-metric-card"><h4>Quick actions</h4><div className="admin-quick-actions"><button type="button" onClick={() => setActiveSection('users')}><UsersRound size={18} /> Manage users</button><button type="button" onClick={() => setActiveSection('reports')}><FileWarning size={18} /> Review reports <b>{openReports}</b></button><button type="button" onClick={() => setActiveSection('system')}><BarChart3 size={18} /> View system report</button></div></article>
+          <article className="admin-chart-card admin-metric-card"><h4>Quick actions</h4><div className="admin-quick-actions"><button type="button" onClick={() => selectSection('users')}><UsersRound size={18} /> Manage users</button><button type="button" onClick={() => selectSection('reports')}><FileWarning size={18} /> Review reports <b>{openReports}</b></button><button type="button" onClick={() => selectSection('system')}><BarChart3 size={18} /> View system report</button></div></article>
           <article className="admin-chart-card"><h4>Most planned destinations</h4><div className="destination-bars">{adminReport.popularDestinations?.length ? adminReport.popularDestinations.slice(0, 4).map((item) => <div key={item.destination}><span>{item.destination || 'Unspecified'}</span><strong>{item.trips}</strong><i style={{ width: `${Math.max(12, (item.trips / adminReport.popularDestinations[0].trips) * 100)}%` }} /></div>) : <p className="status-text">Destination trends will appear after trips are created.</p>}</div></article>
         </div>
       </section>
@@ -136,9 +129,6 @@ export default function AdminDashboard() {
   return <section className="admin-workspace">
     <div className="screen-title"><div><p className="eyebrow">Administration</p><h1>TripNest control centre</h1><span>Manage the platform without searching through one long dashboard.</span></div></div>
     {error && <div className="admin-alert error">{error}</div>}
-    <div className="admin-console-layout">
-      <nav className="admin-section-menu" aria-label="Admin sections">{sections.map(({ id, label, icon: Icon }) => <button key={id} className={activeSection === id ? 'active' : ''} type="button" onClick={() => setActiveSection(id)}><Icon size={18} /><span>{label}</span>{id === 'reports' && openReports > 0 && <b>{openReports}</b>}</button>)}</nav>
-      <div className="admin-section-content">{content()}</div>
-    </div>
+    <div className="admin-section-content">{content()}</div>
   </section>;
 }

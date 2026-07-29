@@ -205,6 +205,8 @@ label {
 .logo-mark svg { transform: rotate(45deg); }
 .sidebar-menu { margin-left: auto; }
 .sidebar-nav, .sidebar-lower { display: grid; gap: 0.55rem; }
+.sidebar-admin-group { border-top: 1px solid #e5ebf2; display: grid; gap: 0.4rem; margin-top: 0.85rem; padding-top: 0.85rem; }
+.sidebar-group-label { color: #8491a7; font-size: 0.68rem; font-weight: 850; letter-spacing: 0.08em; padding: 0 1rem; text-transform: uppercase; }
 .sidebar-lower { border-top: 1px solid #e7edf5; margin-top: 1.4rem; padding-top: 1.2rem; }
 .sidebar-link { align-items: center; border-radius: 8px; color: #263550; display: flex; gap: 1rem; font-weight: 650; padding: 0.95rem 1rem; }
 .sidebar-link.active, .sidebar-link:hover { background: #e9faf8; color: #009c9a; }
@@ -631,14 +633,7 @@ label {
 .compact-stats { margin-bottom: 1.2rem; }
 .admin-grid { align-items: start; display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) 360px; }
 .admin-workspace { max-width: 1440px; }
-.admin-console-layout { align-items: start; display: grid; gap: 1.25rem; grid-template-columns: 230px minmax(0, 1fr); margin-top: 1.25rem; }
-.admin-section-menu { background: #fff; border: 1px solid #e2e9f2; border-radius: 16px; display: grid; gap: 0.35rem; padding: 0.55rem; position: sticky; top: 1rem; }
-.admin-section-menu button { align-items: center; background: transparent; border: 0; border-radius: 10px; color: #50617d; cursor: pointer; display: flex; font: inherit; font-weight: 700; gap: 0.7rem; padding: 0.8rem; text-align: left; transition: background 0.2s ease, color 0.2s ease; }
-.admin-section-menu button:hover { background: #eef9f8; color: #087f80; }
-.admin-section-menu button.active { background: #0d9fa0; color: #fff; box-shadow: 0 5px 14px rgba(13, 159, 160, 0.2); }
-.admin-section-menu b { background: #f26b36; border-radius: 999px; color: #fff; font-size: 0.7rem; margin-left: auto; min-width: 1.35rem; padding: 0.16rem 0.32rem; text-align: center; }
-.admin-section-menu button.active b { background: #fff; color: #d54b18; }
-.admin-section-content { min-width: 0; }
+.admin-section-content { margin-top: 1.25rem; min-width: 0; }
 .admin-full-panel { min-height: 530px; }
 .admin-count { background: #edf8f7; border-radius: 999px; color: #087f80; font-size: 0.8rem; font-weight: 800; padding: 0.4rem 0.65rem; }
 .outline-button { background: #fff; border: 1px solid #bdd9de; border-radius: 8px; color: #087f80; cursor: pointer; font: inherit; font-weight: 800; padding: 0.55rem 0.8rem; }
@@ -775,7 +770,7 @@ label {
 @media (max-width: 1180px) {
   .dashboard-shell { grid-template-columns: 92px minmax(0, 1fr); }
   .sidebar { padding: 1.2rem 0.9rem; }
-  .sidebar-brand span:not(.logo-mark), .sidebar-link span, .premium-card, .sidebar-menu { display: none; }
+  .sidebar-brand span:not(.logo-mark), .sidebar-link span, .sidebar-group-label, .premium-card, .sidebar-menu { display: none; }
   .sidebar-link { justify-content: center; padding: 0.95rem; }
   .dashboard-grid, .create-trip-grid, .trip-detail-grid { grid-template-columns: 1fr; }
   .auth-split { grid-template-columns: 1fr; }
@@ -790,10 +785,6 @@ label {
   .search-box { order: 3; width: 100%; max-width: none; }
   .workspace-content { padding: 1rem; }
   .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards, .admin-row, .admin-chart-grid, .admin-health-grid, .admin-report-split, .expense-grid { grid-template-columns: 1fr; }
-  .admin-console-layout { grid-template-columns: 1fr; }
-  .admin-section-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); position: static; }
-  .admin-section-menu button { justify-content: center; padding: 0.7rem 0.45rem; }
-  .admin-section-menu button span { font-size: 0.78rem; }
   .share-card { align-items: flex-start; flex-direction: column; }
   .recommendation-grid, .guide-grid, .profile-info-grid, .two-column-list, .destination-gallery, .why-card, .insight-strip { grid-template-columns: 1fr; }
   .destination-gallery .gallery-main { height: 260px; }
@@ -810,7 +801,6 @@ label {
   .dashboard-shell { display: block; }
   .sidebar { min-height: auto; position: static; }
   .sidebar-nav, .sidebar-lower { grid-template-columns: repeat(4, 1fr); }
-  .admin-section-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-row.admin-table-head { display: none; }
   .admin-user-table .admin-row > span:nth-of-type(2) { display: none; }
   .admin-user-table .admin-row { gap: 0.65rem; }

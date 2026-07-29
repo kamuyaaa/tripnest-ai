@@ -1,9 +1,12 @@
 import {
   Bell,
   Briefcase,
+  BarChart3,
+  Activity,
   CalendarPlus,
   ChevronDown,
   Crown,
+  FileWarning,
   LayoutDashboard,
   MapPinned,
   Menu,
@@ -11,11 +14,13 @@ import {
   PlusCircle,
   Search,
   Settings,
+  SlidersHorizontal,
   LogOut,
   User,
+  UsersRound,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import http from '../api/http.js';
 
@@ -26,8 +31,18 @@ const navItems = [
   { label: 'Trip Suggestions', path: '/suggestions', icon: MapPinned },
 ];
 
+const adminNavItems = [
+  { label: 'Admin overview', section: 'overview', icon: Crown },
+  { label: 'Users', section: 'users', icon: UsersRound },
+  { label: 'Reports', section: 'reports', icon: FileWarning },
+  { label: 'System report', section: 'system', icon: BarChart3 },
+  { label: 'Activity log', section: 'activity', icon: Activity },
+  { label: 'Admin settings', section: 'settings', icon: SlidersHorizontal },
+];
+
 export default function AppLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -35,7 +50,8 @@ export default function AppLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [tripSearch, setTripSearch] = useState('');
   const profilePhoto = user?.profilePicture;
-  const visibleNavItems = user?.role === 'admin' ? [...navItems, { label: 'Admin', path: '/admin', icon: Crown }] : navItems;
+  const visibleNavItems = navItems;
+  const activeAdminSection = new URLSearchParams(location.search).get('section') || 'overview';
 
   function handleLogout() {
     logout();
@@ -98,6 +114,13 @@ export default function AppLayout() {
               <span>{label}</span>
             </NavLink>
           ))}
+          {user?.role === 'admin' && <div className="sidebar-admin-group">
+            <span className="sidebar-group-label">Administration</span>
+            {adminNavItems.map(({ label, section, icon: Icon }) => {
+              const isActive = location.pathname === '/admin' && activeAdminSection === section;
+              return <Link key={section} to={section === 'overview' ? '/admin' : `/admin?section=${section}`} className={`sidebar-link${isActive ? ' active' : ''}`}><Icon size={20} /><span>{label}</span></Link>;
+            })}
+          </div>}
         </nav>
 
         <div className="sidebar-lower">
