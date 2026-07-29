@@ -49,12 +49,14 @@ export function AuthProvider({ children }) {
     const response = await http.post('/auth/login', formData);
     localStorage.setItem('tripnest_token', response.data.token);
     setUser(response.data.user);
+    return response.data.user;
   }
 
   async function loginWithGoogle(credential) {
     const response = await http.post('/auth/google', { credential });
     localStorage.setItem('tripnest_token', response.data.token);
     setUser(response.data.user);
+    return response.data.user;
   }
 
   async function updateProfile(formData) {

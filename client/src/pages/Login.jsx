@@ -18,8 +18,8 @@ export default function Login() {
     setError('');
 
     try {
-      await login(formData);
-      navigate('/dashboard');
+      const signedInUser = await login(formData);
+      navigate(signedInUser?.role === 'admin' ? '/admin' : '/dashboard');
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Login failed');
     }
@@ -34,8 +34,8 @@ export default function Login() {
         client_id: clientId,
         callback: async ({ credential }) => {
           try {
-            await loginWithGoogle(credential);
-            navigate('/dashboard');
+            const signedInUser = await loginWithGoogle(credential);
+            navigate(signedInUser?.role === 'admin' ? '/admin' : '/dashboard');
           } catch (requestError) {
             setError(requestError.response?.data?.message || 'Google sign in failed');
           }

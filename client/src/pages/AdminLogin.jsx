@@ -15,7 +15,7 @@ export default function AdminLogin() {
     try {
       const response = await http.post('/admin/login', formData);
       localStorage.setItem('tripnest_token', response.data.token);
-      navigate(response.data.user.adminPasswordResetRequired ? '/admin' : '/admin', { replace: true });
+      navigate('/admin', { replace: true });
       window.location.reload();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Admin login failed');
