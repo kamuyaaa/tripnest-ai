@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus } from 'lucide-react';
+import { Bookmark, Briefcase, CalendarDays, Luggage, Plane, Plus, Send } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -19,6 +19,8 @@ export default function Dashboard() {
   const [analytics, setAnalytics] = useState([]);
   const [activity, setActivity] = useState([]);
   const [report, setReport] = useState({ summary: {}, expensesByCategory: [] });
+  const [supportReport, setSupportReport] = useState({ title: '', type: 'general', message: '' });
+  const [reportStatus, setReportStatus] = useState('');
 
   useEffect(() => {
     async function loadTrips() {
@@ -61,6 +63,18 @@ export default function Dashboard() {
     { ...stats[2], value: String(user?.savedPlaces?.length || 0), detail: user?.savedPlaces?.length ? 'Destinations saved' : 'No saved places yet' },
     { ...stats[3], value: String(trips.reduce((total, trip) => total + (trip.days || 0), 0)) },
   ];
+
+  async function submitSupportReport(event) {
+    event.preventDefault();
+    setReportStatus('');
+    try {
+      await http.post('/reports', supportReport);
+      setSupportReport({ title: '', type: 'general', message: '' });
+      setReportStatus('Your report has been sent to the TripNest administrators.');
+    } catch (error) {
+      setReportStatus(error.response?.data?.message || 'Could not send your report. Please try again.');
+    }
+  }
 
   return (
     <section>
@@ -129,6 +143,15 @@ export default function Dashboard() {
             <Link to="/trips"><Plane size={24} /> View My Trips</Link>
             <Link to="/suggestions"><Bookmark size={24} /> Explore Suggestions</Link>
           </article>
+          <form className="support-report-card" onSubmit={submitSupportReport}>
+            <h2>Send a report</h2>
+            <p>Report a problem, safety concern, or account issue directly to the administrators.</p>
+            <input aria-label="Report title" placeholder="Brief subject" required value={supportReport.title} onChange={(event) => setSupportReport((current) => ({ ...current, title: event.target.value }))} />
+            <select aria-label="Report type" value={supportReport.type} onChange={(event) => setSupportReport((current) => ({ ...current, type: event.target.value }))}><option value="general">General issue</option><option value="technical">Technical problem</option><option value="safety">Safety concern</option><option value="account">Account issue</option></select>
+            <textarea aria-label="Report message" placeholder="Tell us what happened" required rows="4" value={supportReport.message} onChange={(event) => setSupportReport((current) => ({ ...current, message: event.target.value }))} />
+            <button type="submit"><Send size={16} /> Send to admin</button>
+            {reportStatus && <p className={reportStatus.startsWith('Your') ? 'success-text' : 'error-text'}>{reportStatus}</p>}
+          </form>
         </aside>
       </div>
       <article className="builder-card report-card"><div className="section-heading"><h2>Trip report</h2><span>Your trips only</span></div><div className="stats-grid compact-stats"><div><strong>{report.summary.totalExpenses || 0}</strong><span>Total expenses</span></div><div><strong>{report.summary.totalBudget || 0}</strong><span>Total budget</span></div><div><strong>{report.summary.completedTrips || 0}</strong><span>Completed trips</span></div><div><strong>{report.summary.travelers || 0}</strong><span>Travelers</span></div></div><div className="compact-list">{report.expensesByCategory?.length ? report.expensesByCategory.map((item) => <span key={item.category}>{item.category}: {Math.round(item.amount)}</span>) : <span>No expense categories yet.</span>}</div></article>

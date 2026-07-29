@@ -1,7 +1,9 @@
 import Expense from '../models/Expense.js';
 import Activity from '../models/Activity.js';
+import Report from '../models/Report.js';
 import Trip from '../models/Trip.js';
 import User from '../models/User.js';
+import { logActivity } from '../services/activityService.js';
 
 function userTripFilter(userId) {
   return { $or: [{ creator: userId }, { 'members.user': userId }] };
@@ -33,6 +35,16 @@ export async function userReport(req, res, next) {
       expensesByCategory: Object.entries(byCategory).map(([category, amount]) => ({ category, amount })),
       budgetVsActual: trips.map((trip) => ({ trip: trip.tripName, destination: trip.destination, budget: trip.budget, actual: expenses.filter((expense) => String(expense.trip) === String(trip._id)).reduce((sum, expense) => sum + expense.amount, 0) })),
     });
+  } catch (error) { next(error); }
+}
+
+export async function submitReport(req, res, next) {
+  try {
+    const { title, type = 'general', message } = req.body || {};
+    if (!title || !message) return res.status(400).json({ message: 'Report title and message are required' });
+    const report = await Report.create({ title: String(title).trim(), type: String(type).trim() || 'general', generatedBy: req.user._id, payload: { message: String(message).trim(), status: 'open' } });
+    await logActivity({ actor: req.user._id, type: 'user_report_submitted', message: `Submitted report: ${report.title}`, metadata: { reportId: String(report._id) } });
+    res.status(201).json({ report });
   } catch (error) { next(error); }
 }
 

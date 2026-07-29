@@ -196,6 +196,18 @@ export async function listReports(_req, res, next) {
   }
 }
 
+export async function listActivity(req, res, next) {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
+    const [activity, total] = await Promise.all([
+      Activity.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).populate('actor', 'fullName email').populate('trip', 'tripName destination'),
+      Activity.countDocuments(),
+    ]);
+    res.json({ activity, pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
+  } catch (error) { next(error); }
+}
+
 export async function adminStats(_req, res, next) {
   try {
     const [users, activeTrips, trips, expenses, reports, activity] = await Promise.all([

@@ -4,6 +4,7 @@ import {
   adminStats,
   createAdmin,
   deleteUser,
+  listActivity,
   listReports,
   listUsers,
   updateAdminCredentials,
@@ -22,6 +23,7 @@ router.get('/users', listUsers);
 router.patch('/users/:id', updateUser);
 router.delete('/users/:id', deleteUser);
 router.get('/reports', listReports);
+router.get('/activity', listActivity);
 router.patch('/credentials', updateAdminCredentials);
 
 export default router;
