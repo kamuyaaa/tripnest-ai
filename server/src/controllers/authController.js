@@ -82,7 +82,7 @@ export async function register(req, res, next) {
     const otp = String(crypto.randomInt(100000, 1000000));
     await PendingRegistration.findOneAndUpdate(
       { email: normalizedEmail },
-      { fullName, email: normalizedEmail, passwordHash, country: country || '', theme: ['light', 'dark', 'ocean', 'sunset'].includes(theme) ? theme : 'light', otpHash: hashToken(otp), expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
+      { fullName, email: normalizedEmail, passwordHash, country: country || '', theme: ['light', 'dark', 'ocean', 'sunset', 'safari', 'alpine', 'lagoon'].includes(theme) ? theme : 'light', otpHash: hashToken(otp), expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 

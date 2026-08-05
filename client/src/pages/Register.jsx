@@ -3,6 +3,20 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Globe2, Lock, Mail, Plane, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const registrationCountries = (() => {
+  if (typeof Intl.DisplayNames !== 'function') return ['Kenya', 'Malaysia', 'United States', 'United Kingdom', 'Canada'];
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const countries = [];
+  for (let first = 65; first <= 90; first += 1) {
+    for (let second = 65; second <= 90; second += 1) {
+      const code = String.fromCharCode(first, second);
+      const name = names.of(code);
+      if (name && name !== code && !/unknown region/i.test(name)) countries.push(name);
+    }
+  }
+  return [...new Set(countries)].sort((left, right) => left.localeCompare(right));
+})();
+
 export default function Register() {
   const navigate = useNavigate();
   const { register, loginWithGoogle } = useAuth();
@@ -104,8 +118,8 @@ export default function Register() {
             <button type="button" aria-label="Toggle password visibility" onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
           </label>
           <label className="input-icon"><Lock size={20} /><input name="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder="Confirm Password" value={formData.confirmPassword} onChange={updateField} required /></label>
-          <label className="input-icon"><Globe2 size={20} /><select name="country" value={formData.country} onChange={updateField} required><option value="">Country</option><option>Kenya</option><option>Malaysia</option><option>United States</option><option>United Kingdom</option><option>Canada</option></select></label>
-          <div className="theme-picker"><span>Choose your theme</span><div>{[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'ocean', label: 'Ocean' }, { value: 'sunset', label: 'Sunset' }].map((theme) => <button className={`theme-option ${theme.value}${formData.theme === theme.value ? ' selected' : ''}`} type="button" key={theme.value} onClick={() => setFormData((current) => ({ ...current, theme: theme.value }))}>{theme.label}</button>)}</div></div>
+          <label className="input-icon"><Globe2 size={20} /><select name="country" value={formData.country} onChange={updateField} required><option value="">Country</option>{registrationCountries.map((country) => <option key={country} value={country}>{country}</option>)}</select></label>
+          <div className="theme-picker"><span>Choose your theme</span><div>{[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'ocean', label: 'Ocean' }, { value: 'sunset', label: 'Sunset' }, { value: 'safari', label: 'Safari' }, { value: 'alpine', label: 'Alpine' }, { value: 'lagoon', label: 'Lagoon' }].map((theme) => <button className={`theme-option ${theme.value}${formData.theme === theme.value ? ' selected' : ''}`} type="button" key={theme.value} onClick={() => setFormData((current) => ({ ...current, theme: theme.value }))}>{theme.label}</button>)}</div></div>
           <label className="check-row"><input type="checkbox" required /> I agree to the Terms & Conditions and Privacy Policy</label>
           {error && <p className="error-text">{error}</p>}
           <button type="submit">Create Account</button>
