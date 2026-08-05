@@ -52,9 +52,9 @@ input, select {
 :root[data-theme="lagoon"] body { background: #dff7f2; }
 :root[data-theme="ocean"] .workspace, :root[data-theme="ocean"] .dashboard-shell { background: radial-gradient(circle at 92% 5%, #bcecf7 0, transparent 28%), linear-gradient(145deg, #eefaff, #dff3fb); }
 :root[data-theme="sunset"] .workspace, :root[data-theme="sunset"] .dashboard-shell { background: radial-gradient(circle at 88% 5%, #ffb88a 0, transparent 27%), linear-gradient(145deg, #fff5e9, #ffe3d3); }
-:root[data-theme="safari"] .workspace, :root[data-theme="safari"] .dashboard-shell { background: linear-gradient(rgba(244, 236, 216, 0.88), rgba(244, 236, 216, 0.88)), url("https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
-:root[data-theme="alpine"] .workspace, :root[data-theme="alpine"] .dashboard-shell { background: linear-gradient(rgba(232, 240, 244, 0.88), rgba(232, 240, 244, 0.88)), url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
-:root[data-theme="lagoon"] .workspace, :root[data-theme="lagoon"] .dashboard-shell { background: linear-gradient(rgba(220, 250, 245, 0.86), rgba(220, 250, 245, 0.86)), url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
+:root[data-theme="safari"] .workspace, :root[data-theme="safari"] .dashboard-shell { background: linear-gradient(rgba(244, 236, 216, 0.56), rgba(244, 236, 216, 0.56)), url("https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
+:root[data-theme="alpine"] .workspace, :root[data-theme="alpine"] .dashboard-shell { background: linear-gradient(rgba(232, 240, 244, 0.54), rgba(232, 240, 244, 0.54)), url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
+:root[data-theme="lagoon"] .workspace, :root[data-theme="lagoon"] .dashboard-shell { background: linear-gradient(rgba(220, 250, 245, 0.52), rgba(220, 250, 245, 0.52)), url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=85") center/cover fixed; }
 
 select {
   appearance: none;
