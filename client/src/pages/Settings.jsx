@@ -125,7 +125,7 @@ export default function Settings() {
           <article className="settings-row">
             <Palette size={24} />
             <div><h2>{t('appearance', 'Appearance')}</h2><p>Customize theme, colors, and display preferences.</p></div>
-            <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="safari">Safari</option><option value="alpine">Alpine</option><option value="lagoon">Lagoon</option></select>
+            <select name="theme" value={preferences.theme} onChange={updatePreference}><option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="safari">Safari</option><option value="alpine">Alpine</option><option value="lagoon">Lagoon</option><option value="jungle">Jungle</option></select>
           </article>
           <article className="settings-row">
             <Globe2 size={24} />
