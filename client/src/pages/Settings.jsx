@@ -19,6 +19,7 @@ export default function Settings() {
   const [toggles, setToggles] = useState({ tripReminders: true, bookingConfirmations: true, priceAlerts: true, marketingOffers: false, emailUpdates: true });
   const [privacy, setPrivacy] = useState({ profileVisibility: 'trip_members', shareTripActivity: true });
   const [preferences, setPreferences] = useState({ theme: 'light', language: 'English', currency: 'KES', timeZone: 'Africa/Nairobi' });
+  const [settingsPanel, setSettingsPanel] = useState(null);
 
   useEffect(() => {
     setPreferences({
@@ -92,10 +93,6 @@ export default function Settings() {
     savePreference({ ...preferences, privacy: nextPrivacy });
   }
 
-  function scrollToSetting(id) {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
   function handleLogout() {
     logout();
     navigate('/login');
@@ -146,12 +143,12 @@ export default function Settings() {
             <select name="timeZone" value={preferences.timeZone} onChange={updatePreference}><option value="Africa/Nairobi">(GMT+3:00) Nairobi</option><option value="UTC">UTC</option><option value="America/New_York">New York</option><option value="Europe/London">London</option></select>
           </article>
           {[
-            { id: 'notification-settings', icon: Bell, title: t('notificationsSettings', 'Notifications'), detail: 'Manage your notification preferences.' },
-            { id: 'privacy-settings', icon: Lock, title: t('privacy', 'Privacy'), detail: 'Control who can see your profile and activity.' },
-            { id: 'security-settings', icon: Shield, title: t('security', 'Security'), detail: 'Manage password and security preferences.' },
-            { id: 'notification-settings', icon: Mail, title: t('emailPreferences', 'Email Preferences'), detail: 'Choose the email updates you receive.' },
-          ].map(({ id, icon: Icon, title, detail }) => (
-            <button className="settings-row settings-row-button" type="button" key={title} onClick={() => scrollToSetting(id)}>
+            { panel: 'notifications', icon: Bell, title: t('notificationsSettings', 'Notifications'), detail: 'Manage your notification preferences.' },
+            { panel: 'privacy', icon: Lock, title: t('privacy', 'Privacy'), detail: 'Control who can see your profile and activity.' },
+            { panel: 'security', icon: Shield, title: t('security', 'Security'), detail: 'Manage password and security preferences.' },
+            { panel: 'email', icon: Mail, title: t('emailPreferences', 'Email Preferences'), detail: 'Choose the email updates you receive.' },
+          ].map(({ panel, icon: Icon, title, detail }) => (
+            <button className="settings-row settings-row-button" type="button" key={title} onClick={() => setSettingsPanel(panel)}>
               <Icon size={24} />
               <div><h2>{title}</h2><p>{detail}</p></div>
               <ChevronRight size={22} />
@@ -165,32 +162,6 @@ export default function Settings() {
             <p>{t('profileTravelCopy', 'Edit your personal details, travel preferences, passport information, documents, and profile photo.')}</p>
             <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>{t('editProfileSetup', 'Edit profile setup')}</button>
           </article>
-          <form className="side-card settings-surface" id="security-settings" onSubmit={handlePasswordSubmit}>
-            <h2><Lock size={20} /> {t('changePassword', 'Change Password')}</h2>
-            <label>{t('currentPassword', 'Current Password')}<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
-            <label>{t('newPassword', 'New Password')}<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label>
-            <label>{t('confirmNewPassword', 'Confirm New Password')}<input name="confirmPassword" type="password" value={passwords.confirmPassword} onChange={updatePassword} required /></label>
-            <button className="primary-action" type="submit"><Save size={18} /> {t('updatePassword', 'Update Password')}</button>
-            {status && <p className="success-text">{status}</p>}
-            {error && <p className="error-text">{error}</p>}
-          </form>
-
-          <article className="side-card settings-surface" id="notification-settings">
-            <h2><Bell size={20} /> {t('notificationsSettings', 'Notification Preferences')}</h2>
-            {Object.entries(toggles).map(([key, enabled]) => (
-              <label className="toggle-row" key={key}>
-                <span>{key === 'emailUpdates' ? t('emailPreferences', 'Email updates') : key.replace(/([A-Z])/g, ' $1')}</span>
-                <input type="checkbox" checked={enabled} onChange={() => updateNotification(key)} />
-              </label>
-            ))}
-          </article>
-
-          <article className="side-card settings-surface" id="privacy-settings">
-            <h2><Lock size={20} /> {t('privacy', 'Privacy')}</h2>
-            <label>{t('profileVisibility', 'Profile visibility')}<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">{t('tripMembers', 'Trip members')}</option><option value="private">{t('onlyMe', 'Only me')}</option></select></label>
-            <label className="toggle-row"><span>{t('shareTripActivity', 'Share trip activity with trip members')}</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label>
-          </article>
-
           <article className="side-card danger-card">
             <h2><AlertTriangle size={20} /> {t('account', 'Account')}</h2>
             <p>{t('accountCopy', 'Sign out of this device or permanently delete your account and all data.')}</p>
@@ -200,6 +171,14 @@ export default function Settings() {
           </article>
         </aside>
       </div>
+      {settingsPanel && <div className="modal-backdrop settings-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsPanel(null); }}>
+        <div className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-panel-title">
+          <div className="settings-modal-head"><div>{settingsPanel === 'notifications' && <Bell size={22} />}{settingsPanel === 'privacy' && <Lock size={22} />}{settingsPanel === 'security' && <Shield size={22} />}{settingsPanel === 'email' && <Mail size={22} />}<div><span>SETTINGS</span><h2 id="settings-panel-title">{settingsPanel === 'notifications' ? t('notificationsSettings', 'Notifications') : settingsPanel === 'privacy' ? t('privacy', 'Privacy') : settingsPanel === 'security' ? t('security', 'Security') : t('emailPreferences', 'Email Preferences')}</h2></div></div><button type="button" className="secondary-button" onClick={() => setSettingsPanel(null)}>Done</button></div>
+          {settingsPanel === 'security' && <form className="settings-modal-content" onSubmit={handlePasswordSubmit}><p>Use a strong password to keep your TripNest account secure.</p><label>{t('currentPassword', 'Current Password')}<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label><label>{t('newPassword', 'New Password')}<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label><label>{t('confirmNewPassword', 'Confirm New Password')}<input name="confirmPassword" type="password" value={passwords.confirmPassword} onChange={updatePassword} required /></label><button className="primary-action" type="submit"><Save size={18} /> {t('updatePassword', 'Update Password')}</button>{status && <p className="success-text">{status}</p>}{error && <p className="error-text">{error}</p>}</form>}
+          {settingsPanel === 'privacy' && <div className="settings-modal-content"><p>Choose how much of your profile and trip activity other members can see.</p><label>{t('profileVisibility', 'Profile visibility')}<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">{t('tripMembers', 'Trip members')}</option><option value="private">{t('onlyMe', 'Only me')}</option></select></label><label className="toggle-row"><span>{t('shareTripActivity', 'Share trip activity with trip members')}</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label></div>}
+          {(settingsPanel === 'notifications' || settingsPanel === 'email') && <div className="settings-modal-content"><p>{settingsPanel === 'email' ? 'Choose which updates can reach your inbox.' : 'Control the reminders and updates you receive from TripNest.'}</p>{Object.entries(toggles).filter(([key]) => settingsPanel === 'email' ? ['emailUpdates', 'marketingOffers'].includes(key) : !['emailUpdates', 'marketingOffers'].includes(key)).map(([key, enabled]) => <label className="toggle-row" key={key}><span>{key === 'emailUpdates' ? 'Email updates' : key.replace(/([A-Z])/g, ' $1')}</span><input type="checkbox" checked={enabled} onChange={() => updateNotification(key)} /></label>)}</div>}
+        </div>
+      </div>}
       {deleteModalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleting) setDeleteModalOpen(false); }}>
         <form className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" onSubmit={(event) => { event.preventDefault(); handleDeleteAccount(); }}>
           <h2 id="delete-account-title">Delete your account?</h2>
