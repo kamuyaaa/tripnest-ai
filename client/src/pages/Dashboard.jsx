@@ -19,7 +19,6 @@ export default function Dashboard() {
   const [analytics, setAnalytics] = useState([]);
   const [analyticsDays, setAnalyticsDays] = useState(60);
   const [activity, setActivity] = useState([]);
-  const [report, setReport] = useState({ summary: {}, expensesByCategory: [] });
   const [supportReport, setSupportReport] = useState({ title: '', type: 'general', message: '' });
   const [reportStatus, setReportStatus] = useState('');
 
@@ -32,7 +31,6 @@ export default function Dashboard() {
     loadTrips().catch(() => setDatabaseTrips([]));
   }, []);
 
-  useEffect(() => { http.get('/reports/me').then((response) => setReport(response.data)).catch(() => {}); }, []);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +153,6 @@ export default function Dashboard() {
           </form>
         </aside>
       </div>
-      <article className="builder-card report-card"><div className="section-heading"><h2>Trip report</h2><span>Your trips only</span></div><div className="stats-grid compact-stats"><div><strong>{report.summary.totalExpenses || 0}</strong><span>Total expenses</span></div><div><strong>{report.summary.totalBudget || 0}</strong><span>Total budget</span></div><div><strong>{report.summary.completedTrips || 0}</strong><span>Completed trips</span></div><div><strong>{report.summary.travelers || 0}</strong><span>Travelers</span></div></div><div className="compact-list">{report.expensesByCategory?.length ? report.expensesByCategory.map((item) => <span key={item.category}>{item.category}: {Math.round(item.amount)}</span>) : <span>No expense categories yet.</span>}</div></article>
     </section>
   );
 }

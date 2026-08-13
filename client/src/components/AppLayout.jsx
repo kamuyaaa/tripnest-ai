@@ -30,6 +30,7 @@ const navItems = [
   { label: 'My Trips', translationKey: 'trips', path: '/trips', icon: Briefcase },
   { label: 'Create Trip', translationKey: 'createTrip', path: '/trips/new', icon: PlusCircle },
   { label: 'Trip Suggestions', translationKey: 'suggestions', path: '/suggestions', icon: MapPinned },
+  { label: 'Trip Report', path: '/trip-report', icon: BarChart3 },
 ];
 
 const adminNavItems = [
