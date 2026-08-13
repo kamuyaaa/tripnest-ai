@@ -1,328 +1,245 @@
 # TripNest AI
 
-TripNest AI is a full-stack travel planning app for creating trips, inviting members, generating AI itineraries, sharing trips by link or QR code, managing shared expenses, and administering the platform securely.
+TripNest AI is a collaborative travel-planning platform. Users can create verified trips, generate AI day-by-day itineraries, invite companions, track group expenses, simplify debts, save destination ideas, and manage their account preferences from one workspace.
 
-## Features
+## What the platform does
 
-- **Trip Suggestions:** Browse personalised destination ideas based on travel interests plus anonymised popular destinations already created in TripNest. Save places to revisit them from the dashboard.
+- Account registration with email OTP verification and optional Google sign-in
+- Guided account setup: personal details, travel preferences, documents, and profile photo upload/crop
+- Multiple visual themes, including Light, Dark, Ocean, Sunset, Safari, Alpine, Lagoon, and Jungle
+- Global preferences for language, currency, time zone, notifications, privacy, and password security
+- Country-led trip creation with verified city/town suggestions
+- Date validation and trip lifecycle controls: planning, active, completed, and cancelled
+- AI itinerary generation in the background, so it can continue after leaving the page
+- Per-day, activity-aware itinerary images searched with the destination and country
+- Itinerary approval, member voting, start/complete controls, and a fixed trip summary while browsing a plan
+- Shareable invite links and QR codes, plus member invitations
+- Shared expenses with equal or selected-member splits, simplified balances, and settlement requests/approval
+- In-app notifications for invitations, trip events, settlement requests, and completed itinerary generation
+- Saved place suggestions based on user interests and TripNest community destinations
+- Dashboard analytics with selectable 30-, 60-, and 90-day views (default: two months)
+- Dedicated Trip Report page for travel, budget, category, and spending insights
+- Admin control centre for platform analytics, users, reports, activity logs, and settings
 
-- Email/password and Google authentication
-- Profile management with local image upload and crop confirmation
-- Trip creation with trip-level currency storage
-- Shareable trip links and QR codes
-- Email invitations and account emails
-- AI itinerary generation with Gemini
-- Destination image lookup for AI-generated trips and trip media
-- Multi-currency preferences, conversion, budgets, expenses, debts, and balances
-- Splitwise-style expense splitting
-- Secure admin creation using seeded admin authorization credentials
-- Admin dashboard for users, reports, statistics, and activity monitoring
-- Real-time-style dashboard analytics through polling
+## Technology
 
-## Tech Stack
+| Area | Technology |
+| --- | --- |
+| Frontend | React, Vite, React Router, Recharts, Lucide, React Easy Crop |
+| Backend | Node.js, Express, MongoDB, Mongoose |
+| Authentication | JWT, bcrypt, Google Identity Services |
+| AI | OpenRouter, OpenAI, or Google Gemini (selected by environment variable) |
+| Images | Unsplash Search API, with an Unsplash Source fallback |
+| Email | Resend API, Brevo API, or SMTP through Nodemailer |
+| Deployment | Firebase Hosting frontend, Render backend, MongoDB Atlas database |
 
-- Frontend: React, Vite, React Router, Recharts, Lucide icons
-- Backend: Node.js, Express, MongoDB, Mongoose
-- Auth: JWT, bcrypt password hashing
-- AI: Google Gemini API
-- Images: Unsplash API when configured, Unsplash Source fallback in development
-- Email: SMTP through Nodemailer
-- Currency conversion: Exchange-rate API URL configured by environment variable, with fallback rates
-
-## Project Structure
+## Project layout
 
 ```text
-client/   React frontend
-server/   Express API
-docs/     planning notes and image sourcing docs
+client/                  React application
+server/                  Express API
+  src/controllers/       API behaviour
+  src/models/            MongoDB models
+  src/services/          AI, email, images, notifications, currency
+docs/                    Project notes
 ```
 
-## Environment Files
+## Local setup
 
-Local `.env` files have been added for development:
+### 1. Install dependencies
 
-- `server/.env`
-- `client/.env`
+```bash
+cd server
+npm install
 
-They are ignored by Git. Keep real secrets only in local `.env` files or your deployment provider’s environment variable settings.
+cd ../client
+npm install
+```
 
-Use the tracked examples as references:
+### 2. Configure environment files
 
-- `server/.env.example`
-- `client/.env.example`
+Create `server/.env` and `client/.env` from the tracked example files. Never commit real credentials.
 
-## Server Environment Variables
+```bash
+Copy-Item server/.env.example server/.env
+Copy-Item client/.env.example client/.env
+```
+
+### 3. Start the app
+
+```bash
+# Terminal 1
+cd server
+npm run dev
+
+# Terminal 2
+cd client
+npm run dev
+```
+
+Frontend: `http://localhost:5173`
+
+API: `http://localhost:5000/api`
+
+## Environment variables
+
+### Server (`server/.env`)
 
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/tripnest-ai?retryWrites=true&w=majority
-JWT_SECRET=replace-with-a-long-random-production-secret
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/tripnest-ai
+JWT_SECRET=replace-with-a-long-random-secret
 CLIENT_URL=http://localhost:5173
 GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 
 ADMIN_EMAIL=admin@tripnest.ai
-ADMIN_PASSWORD=replace-with-a-strong-seed-admin-password
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=replace-with-a-strong-temporary-password
 
 EXCHANGE_RATE_API_URL=https://api.exchangerate.host/convert?from={base}&to={target}
 
-SMTP_HOST=smtp.example.com
+# Email: choose Resend, Brevo, or SMTP.
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=
+BREVO_API_KEY=
+SMTP_HOST=
 SMTP_PORT=587
 SMTP_SECURE=false
-SMTP_USER=apikey-or-username
-SMTP_PASS=replace-with-email-service-secret
-EMAIL_FROM="TripNest AI <no-reply@tripnest.ai>"
+SMTP_USER=
+SMTP_PASS=
+EMAIL_FROM="TripNest AI <no-reply@your-verified-domain.com>"
 
-# AI provider: openrouter (default), openai, or gemini
+# AI: openrouter (default), openai, or gemini
 AI_PROVIDER=openrouter
-OPENROUTER_API_KEY=replace-with-your-openrouter-api-key
+OPENROUTER_API_KEY=
 OPENROUTER_MODEL=openrouter/free
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash-lite
-UNSPLASH_ACCESS_KEY=replace-with-unsplash-access-key
+
+UNSPLASH_ACCESS_KEY=
 ```
 
-### Important Notes
-
-- `MONGODB_URI`: Use MongoDB Atlas or a local MongoDB URI.
-- `JWT_SECRET`: Use a long random string in production.
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: These seed an admin authorization credential, not a normal admin login account.
-- `AI_PROVIDER`: Choose `openrouter` (default), `openai`, or `gemini`.
-- `OPENROUTER_API_KEY`: Required when `AI_PROVIDER=openrouter`. Create this secret in OpenRouter and keep it only in `server/.env` or your deployment's secret manager.
-- `OPENROUTER_MODEL`: Defaults to `openrouter/free`, which routes to an available free OpenRouter model. Set a particular `:free` model ID if you need fixed model behavior.
-- `OPENAI_API_KEY` / `GEMINI_API_KEY`: Required only when switching to those optional providers.
-- `UNSPLASH_ACCESS_KEY`: Optional but recommended. Without it, the app falls back to no-key Unsplash Source image URLs.
-- `SMTP_*`: Required for real email delivery. If SMTP is not configured, email sending is skipped gracefully.
-- `EXCHANGE_RATE_API_URL`: Must support `{base}` and `{target}` placeholders, or keep the default exchangerate.host URL.
-
-## Client Environment Variables
+### Client (`client/.env`)
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 ```
 
-## Local Development
+## Email delivery
 
-Install backend dependencies:
+Email is used for account OTPs, password resets, and trip invitations.
 
-```bash
-cd server
-npm install
-```
+- **Resend:** convenient HTTP email delivery for Render. Its test sender can only email the account owner until a domain is verified.
+- **Brevo:** supports an individual verified sender address, which can be useful for academic demos.
+- **SMTP:** supported, but some cloud hosts restrict SMTP ports.
 
-Install frontend dependencies:
+For a real deployment, verify a sending domain or sender address and set `EMAIL_FROM` to it. An email provider accepting a request does not always mean Gmail has delivered it; check provider event logs for deferrals or rate limits.
 
-```bash
-cd client
-npm install
-```
+## Google sign-in
 
-Start the API:
+Configure the same client ID in both `VITE_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_ID`.
 
-```bash
-cd server
-npm run dev
-```
-
-Start the frontend:
-
-```bash
-cd client
-npm run dev
-```
-
-Open the app at:
+In Google Cloud Console, add each frontend address under **Authorized JavaScript origins**, for example:
 
 ```text
 http://localhost:5173
+https://your-firebase-site.web.app
+https://your-firebase-site.firebaseapp.com
 ```
 
-The API runs at:
+An `Error 400: origin_mismatch` means the exact site origin currently shown in the browser has not been added there.
+
+## AI itineraries and images
+
+`POST /api/trips/:id/itinerary` starts a background generation job. The trip records a status of `generating`, `completed`, or `failed`; users can leave the page and return later. On completion, TripNest creates an in-app notification.
+
+Each itinerary contains a day-by-day plan, activities, places, food suggestions, budget guidance, transport notes, and travel tips. Day images are searched using each day’s location, country, and activity theme—for example, a Kingston cultural day searches for Jamaican cultural heritage rather than a generic city image.
+
+## Trips, expenses, and reports
+
+Trips use this lifecycle:
 
 ```text
-http://localhost:5000/api
+Planning → Active → Completed
+     └────────────→ Cancelled
 ```
 
-## Admin Setup
+- Members may only join while a trip is in planning.
+- Starting requires an approved itinerary and prevents overlapping active trips.
+- Cancelling preserves the trip, itinerary, expenses, and history; it moves the trip to the Cancelled tab.
+- Expenses are split among all joined members or selected members.
+- The payer becomes the creditor. Balances are simplified across the group.
+- Debtors can request settlement by M-Pesa, cash, bank transfer, or other method; the person owed accepts or declines it.
 
-1. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`.
-2. Start the server. The app seeds a hashed admin authorization credential in MongoDB.
-3. Open:
+## Admin setup
 
-```text
-http://localhost:5173/admin/create
-```
+1. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the server environment.
+2. Start the API so it seeds the admin authorization credential.
+3. Open `/admin/create` and use the seeded credentials to create a normal administrator account.
+4. Sign in at `/admin/login`.
 
-4. Enter the seeded admin email and password.
-5. Create your personal administrator account.
-6. Log in normally at:
+The seeded credentials are only for authorizing admin-account creation and should not be treated as a standard user login.
 
-```text
-http://localhost:5173/admin/login
-```
+## Deployment: Firebase + Render
 
-Seeded credentials are only used to authorize admin creation. They are not used as a normal admin login account. Admin creation events are logged for auditing.
+### Firebase Hosting (frontend)
 
-## AI Itinerary and Destination Images
-
-Trip itinerary generation uses the configured provider through `server/src/services/aiService.js`. The frontend keeps using the existing endpoint:
-
-```text
-POST /api/trips/:id/itinerary
-```
-
-It saves and returns a structured itinerary with daily morning, afternoon, and evening activities, restaurants, daily budget guidance, travel times, and tips.
-
-### OpenRouter setup
-
-1. Create an OpenRouter API key.
-2. Copy `server/.env.example` to `server/.env` if you have not already.
-3. Set `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and optionally `OPENROUTER_MODEL`.
-4. From `server`, run `npm install` (the OpenAI SDK is included as the OpenRouter-compatible client).
-5. Restart the backend. Generate or regenerate an itinerary from an existing trip; no frontend change is required.
-
-The default `openrouter/free` model router selects from currently available free models. Free availability and rate limits can vary; pin a specific OpenRouter `:free` model in `OPENROUTER_MODEL` if needed.
-
-Image lookup behavior:
-
-- If `UNSPLASH_ACCESS_KEY` is configured, the server uses the Unsplash Search API.
-- If no Unsplash key is configured, the server returns a fallback Unsplash Source URL.
-
-The trip media endpoint also uses the same image service:
-
-```text
-GET /api/trips/media/search?query=Nairobi
-```
-
-## Trip lifecycle, sharing, notifications, and reports
-
-Trip lifecycle endpoints are authenticated and owner-controlled where noted:
-
-- `POST /api/trips/:id/itinerary/approve` approves a generated itinerary (owner only).
-- `POST /api/trips/:id/start` marks an approved itinerary as `active` and records `startedAt` (owner only).
-- `POST /api/trips/:id/itinerary/vote` accepts `{ "vote": "approve" | "request_changes" }` from joined members.
-- `POST /api/trips/:id/leave` allows a non-owner member to leave.
-- `POST /api/trips/:id/invite` creates or refreshes a persisted email invitation (owner only).
-- `POST /api/trips/join/:inviteCode` validates the unique invite code and prevents duplicate membership.
-
-Notifications are stored in MongoDB in `Notification` documents. The client polls `GET /api/notifications` every 15 seconds, displays the unread count, and supports `PATCH /api/notifications/:id/read` and `PATCH /api/notifications/read-all`. Member joins/leaves, itinerary approval/votes, trip starts, and expense create/update/delete events create notifications for the relevant members.
-
-Reports are scoped by authorization:
-
-- `GET /api/reports/me` returns the authenticated user's trip totals, completed trips, expenses by category, budget-versus-actual data, travelers, and duration.
-- `GET /api/reports/admin` requires an admin role and returns user/trip totals, active and completed trips, popular destinations, generated itinerary totals, and activity statistics.
-
-The dashboard renders the user report, while the administrator dashboard renders the administrator-only report. Expenses are categorized with `other` as the default category and equal splits use joined trip members.
-
-## Multi-Currency Support
-
-Users can choose a default currency in Settings. Supported currencies are defined in:
-
-- `client/src/utils/currency.js`
-- `server/src/utils/currencies.js`
-
-Currently included:
-
-```text
-USD, EUR, GBP, KES, CAD, AUD, JPY, CHF, ZAR, NGN, INR
-```
-
-Currency behavior:
-
-- Trips store a fixed trip currency.
-- Expenses can be entered in a member’s own currency.
-- The server converts expense values into the trip currency for consistent balances.
-- The API returns display amounts in the current user’s preferred currency.
-- Budgets, expenses, balances, and debts are formatted in the selected currency.
-
-## Email Setup
-
-Use any SMTP-compatible provider, such as SendGrid, Mailgun, Resend SMTP, Gmail SMTP, or your hosting provider SMTP.
-
-Required variables:
+Set the production client variable during build/deploy:
 
 ```env
-SMTP_HOST=
-SMTP_PORT=
-SMTP_SECURE=
-SMTP_USER=
-SMTP_PASS=
-EMAIL_FROM=
+VITE_API_URL=https://your-render-service.onrender.com/api
+VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 ```
 
-Email is used for:
-
-- Account verification
-- Password reset
-- Trip invitations
-- Member joined notifications
-
-## Production Checklist
-
-- Set production `MONGODB_URI`.
-- Set a strong `JWT_SECRET`.
-- Set real `CLIENT_URL`.
-- Set real SMTP credentials.
-- Set `AI_PROVIDER=openrouter` and `OPENROUTER_API_KEY`.
-- Set `UNSPLASH_ACCESS_KEY`.
-- Set secure seed admin credentials, then create a personal admin account.
-- Store all production secrets in the hosting provider, not in Git.
-- Run `npm audit --omit=dev` in both `client` and `server`.
-- Run `npm run build` in `client`.
-- Confirm server starts with `npm start`.
-
-## Verification Commands
-
-Frontend build:
+Build command:
 
 ```bash
 cd client
+npm ci
 npm run build
 ```
 
-Frontend audit:
+### Render (backend)
+
+Configure the server variables from the Server section above. Important production values:
+
+```env
+CLIENT_URL=https://your-firebase-site.web.app
+MONGODB_URI=your-production-mongodb-uri
+JWT_SECRET=a-long-random-secret
+```
+
+Build command: `npm ci`
+
+Start command: `npm start`
+
+After both sites are deployed, ensure the Firebase URL is present in:
+
+1. Render `CLIENT_URL` / CORS configuration.
+2. Google OAuth Authorized JavaScript origins.
+3. The frontend `VITE_API_URL` build variable.
+
+## Checks
 
 ```bash
+# Frontend production build
 cd client
-npm audit --omit=dev
+npm run build
+
+# Frontend tests
+npm test
+
+# Backend tests
+cd ../server
+npm test
 ```
 
-Backend audit:
+## Security notes
 
-```bash
-cd server
-npm audit --omit=dev
-```
-
-Backend start:
-
-```bash
-cd server
-npm start
-```
-
-## Deployment
-
-Recommended deployment layout:
-
-- Frontend: Vercel, Netlify, Firebase Hosting, or Render static site
-- Backend: Render, Railway, Fly.io, or any Node.js host
-- Database: MongoDB Atlas
-
-Set `VITE_API_URL` in the frontend deployment to your production API URL:
-
-```env
-VITE_API_URL=https://your-api-domain.com/api
-```
-
-Set `CLIENT_URL` in the backend deployment to your production frontend URL:
-
-```env
-CLIENT_URL=https://your-frontend-domain.com
-```
-
-## Image Sourcing Notes
-
-See [Destination Image Sourcing](docs/image-sourcing.md) for additional guidance.
+- Keep `.env` files out of Git.
+- Use a strong `JWT_SECRET` and separate credentials for production.
+- Do not expose AI, email, MongoDB, or OAuth secrets in frontend code.
+- Verify your email sender before inviting real users.
