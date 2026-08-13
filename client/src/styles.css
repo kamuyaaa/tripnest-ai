@@ -618,6 +618,40 @@ label {
 :root[data-theme="dark"] .sidebar-link.active, :root[data-theme="dark"] .sidebar-link:hover { background: #173d4b; color: #bafff7; }
 :root[data-theme="dark"] .choice-chip.selected, :root[data-theme="dark"] .choice-chips button.selected { background: #195b60; border-color: #47d6cc; color: #e6fffc; }
 
+/* Theme contrast safeguards: themed surfaces must never inherit a foreground
+   color that was designed for a different background. */
+:root[data-theme="dark"] .settings-surface,
+:root[data-theme="dark"] .profile-surface,
+:root[data-theme="dark"] .settings-list,
+:root[data-theme="dark"] .settings-modal,
+:root[data-theme="dark"] .profile-overview,
+:root[data-theme="dark"] .report-panel,
+:root[data-theme="dark"] .report-metric,
+:root[data-theme="dark"] .day-itinerary-card { background: #172235 !important; border-color: #31405a !important; color: #edf4ff; }
+:root[data-theme="dark"] .settings-row,
+:root[data-theme="dark"] .settings-row-button,
+:root[data-theme="dark"] .settings-modal-content label { background: #172235; color: #edf4ff; }
+:root[data-theme="dark"] .settings-row h2,
+:root[data-theme="dark"] .settings-row p,
+:root[data-theme="dark"] .side-card h2,
+:root[data-theme="dark"] .side-card p,
+:root[data-theme="dark"] .settings-modal-content p,
+:root[data-theme="dark"] .settings-modal-content label,
+:root[data-theme="dark"] .profile-overview h1,
+:root[data-theme="dark"] .profile-overview p { color: #edf4ff; }
+:root[data-theme="dark"] .settings-row p,
+:root[data-theme="dark"] .side-card p,
+:root[data-theme="dark"] .settings-modal-content p,
+:root[data-theme="dark"] .profile-overview p { color: #b9c8dd; }
+:root[data-theme="dark"] .settings-row:hover { background: #20324a; }
+:root[data-theme="dark"] .settings-row select,
+:root[data-theme="dark"] .settings-modal-content input,
+:root[data-theme="dark"] .settings-modal-content select { background-color: #101a2b; border-color: #40516d; color: #edf4ff; }
+:root[data-theme="dark"] .settings-page .danger-card { background: #2b2026 !important; border-color: #70424a !important; }
+:root[data-theme="dark"] .settings-page .danger-card h2 { color: #ffd8dd; }
+:root[data-theme="ocean"] .settings-surface, :root[data-theme="lagoon"] .settings-surface, :root[data-theme="jungle"] .settings-surface { background: rgba(255,255,255,.94) !important; }
+:root[data-theme="sunset"] .settings-surface, :root[data-theme="safari"] .settings-surface, :root[data-theme="alpine"] .settings-surface { background: rgba(255,255,255,.95) !important; }
+
 .budget-grid { grid-template-columns: minmax(0, 1fr) 360px; }
 .budget-row { align-items: center; display: grid; gap: 1rem; grid-template-columns: 130px minmax(0, 1fr) 80px; padding: 0.8rem 0; }
 .budget-row div { background: #e7edf5; border-radius: 999px; height: 10px; overflow: hidden; }
