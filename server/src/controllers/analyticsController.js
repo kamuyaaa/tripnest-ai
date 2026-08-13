@@ -10,7 +10,9 @@ function startOfDay(date) {
 
 export async function dashboardAnalytics(req, res, next) {
   try {
-    const since = startOfDay(new Date(Date.now() - 13 * 24 * 60 * 60 * 1000));
+    const requestedDays = Number.parseInt(req.query.days, 10);
+    const days = [30, 60, 90].includes(requestedDays) ? requestedDays : 90;
+    const since = startOfDay(new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000));
     const tripFilter = { $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] };
 
     const [tripsCreated, expensesAdded, activeTrips, recentActivity] = await Promise.all([
@@ -28,7 +30,7 @@ export async function dashboardAnalytics(req, res, next) {
       Activity.find({ $or: [{ actor: req.user._id }, { metadata: { userId: String(req.user._id) } }] }).sort({ createdAt: -1 }).limit(8),
     ]);
 
-    const points = Array.from({ length: 14 }, (_, index) => {
+    const points = Array.from({ length: days }, (_, index) => {
       const date = startOfDay(new Date(since.getTime() + index * 24 * 60 * 60 * 1000));
       const key = date.toISOString().slice(0, 10);
       const tripPoint = tripsCreated.find((item) => item._id === key);
@@ -42,7 +44,7 @@ export async function dashboardAnalytics(req, res, next) {
       };
     });
 
-    res.json({ analytics: points, activeTrips, recentActivity });
+    res.json({ analytics: points, activeTrips, recentActivity, rangeDays: days });
   } catch (error) {
     next(error);
   }

@@ -17,6 +17,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [databaseTrips, setDatabaseTrips] = useState([]);
   const [analytics, setAnalytics] = useState([]);
+  const [analyticsDays, setAnalyticsDays] = useState(90);
   const [activity, setActivity] = useState([]);
   const [report, setReport] = useState({ summary: {}, expensesByCategory: [] });
   const [supportReport, setSupportReport] = useState({ title: '', type: 'general', message: '' });
@@ -37,7 +38,7 @@ export default function Dashboard() {
     let active = true;
 
     async function loadAnalytics() {
-      const response = await http.get('/analytics/dashboard');
+      const response = await http.get(`/analytics/dashboard?days=${analyticsDays}`);
       if (!active) return;
       setAnalytics(response.data.analytics || []);
       setActivity(response.data.recentActivity || []);
@@ -49,7 +50,7 @@ export default function Dashboard() {
       active = false;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [analyticsDays]);
 
   const trips = useMemo(
     () => databaseTrips.map(normalizeTrip),
@@ -96,7 +97,7 @@ export default function Dashboard() {
 
       <div className="dashboard-grid">
         <div className="main-column">
-          <div className="section-heading"><h2>Live Trip Analytics</h2><span>Refreshes every 15 seconds</span></div>
+          <div className="section-heading"><h2>Live Trip Analytics</h2><span><select className="analytics-range" value={analyticsDays} onChange={(event) => setAnalyticsDays(Number(event.target.value))} aria-label="Analytics date range"><option value={30}>Last 30 days</option><option value={60}>Last 2 months</option><option value={90}>Last 3 months</option></select> Refreshes every 15 seconds</span></div>
           <div className="analytics-card">
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={analytics}>
@@ -111,7 +112,7 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(value) => value.slice(5)} />
+                <XAxis dataKey="date" minTickGap={28} tickFormatter={(value) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${value}T00:00:00`))} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
                 <Area type="monotone" dataKey="tripsCreated" name="Trips created" stroke="#16a085" fill="url(#tripGradient)" />
