@@ -193,7 +193,7 @@ export default function TripDetail() {
           {itinerary?.travelTips?.length > 0 && <article className="side-card"><h2>Travel tips</h2><ul>{itinerary.travelTips.map((tip) => <li key={tip}>{tip}</li>)}</ul></article>}
         </main>
 
-        <aside className="trip-detail-side"><article className="side-card"><h2>Trip Summary</h2>
+        <aside className="trip-detail-side"><article className="side-card trip-summary-card"><h2>Trip Summary</h2>
           <Summary icon={MapPin} label="Destination" value={`${trip.destination}${trip.country ? `, ${trip.country}` : ''}`} />
           <Summary icon={Calendar} label="Travel dates" value={view.dateRange} />
           <Summary icon={BookOpen} label="Duration" value={`${view.days} days`} />

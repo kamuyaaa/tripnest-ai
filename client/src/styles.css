@@ -440,6 +440,7 @@ label {
 .day-card p { color: #526079; margin-bottom: 0.35rem; margin-top: 0; }
 .day-card span { display: block; font-size: 0.82rem; font-weight: 700; }
 .trip-detail-side { display: grid; gap: 1rem; align-content: start; }
+.trip-summary-card { position: sticky; top: 1rem; }
 .side-card { padding: 1.25rem; }
 .side-card > a { border-top: 1px solid #edf1f6; color: #0ea5a3; display: block; font-weight: 850; margin-top: 0.7rem; padding-top: 1rem; text-align: right; }
 .route-row { align-items: center; display: grid; gap: 0.6rem; grid-template-columns: 64px 1fr 18px; padding: 0.45rem 0; }
@@ -829,6 +830,7 @@ label {
   .search-box { order: 3; width: 100%; max-width: none; }
   .workspace-content { padding: 1rem; }
   .stats-grid, .upcoming-grid, .recent-grid, .right-column, .trip-detail-side, .form-row, .form-row.three, .map-card, .day-cards, .admin-row, .admin-chart-grid, .admin-health-grid, .admin-report-split, .expense-grid { grid-template-columns: 1fr; }
+  .trip-summary-card { position: static; }
   .share-card { align-items: flex-start; flex-direction: column; }
   .recommendation-grid, .guide-grid, .profile-info-grid, .two-column-list, .destination-gallery, .why-card, .insight-strip { grid-template-columns: 1fr; }
   .destination-gallery .gallery-main { height: 260px; }
