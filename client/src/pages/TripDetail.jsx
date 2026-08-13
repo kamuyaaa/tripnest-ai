@@ -214,12 +214,12 @@ function DayItineraryCard({ day, destination }) {
 function itineraryImageUrl(day, destination) {
   const details = `${day.title || ''} ${(day.activities || []).join(' ')} ${(day.places || []).join(' ')} ${destination || ''}`.toLowerCase();
   const photoSets = {
-    water: ['1507525428034-b723cf961d3e', '1473116763249-2faaef81ccda', '1502680390469-be75c86b636f'],
-    food: ['1473973266408-ed4e27abdd47', '1515003197210-e0cd71810b5f', '1504674900247-0877df9cc836'],
-    wildlife: ['1535338454770-8be927b5a00b', '1516426122078-c23e76319801', '1549366021-9f761d450615'],
-    culture: ['1444723121867-7a241cacace9', '1549144511-f099e773c147', '1529156069898-49953e39b3ac'],
-    outdoors: ['1464822759023-fed622ff2c3b', '1469474968028-56623f02e42e', '1500534623283-312aade485b7'],
-    default: ['1500534623283-312aade485b7', '1488646953014-85cb44e25828', '1501785888041-af3ef285b470'],
+    water: ['1507525428034-b723cf961d3e', '1473116763249-2faaef81ccda', '1502680390469-be75c86b636f', '1484291470158-b8f8d608850d', '1500375592092-40eb2168fd21'],
+    food: ['1473973266408-ed4e27abdd47', '1515003197210-e0cd71810b5f', '1504674900247-0877df9cc836', '1513104890138-7c749659a591', '1504754524776-8f4f37790ca0'],
+    wildlife: ['1535338454770-8be927b5a00b', '1516426122078-c23e76319801', '1549366021-9f761d450615', '1508672019048-805c876b67e2', '1523805009345-7448845a9e53'],
+    culture: ['1444723121867-7a241cacace9', '1549144511-f099e773c147', '1529156069898-49953e39b3ac', '1513635269975-59663e0ac1ad', '1477959858617-67f85cf4f1df', '1519501025264-65ba15a82390'],
+    outdoors: ['1464822759023-fed622ff2c3b', '1469474968028-56623f02e42e', '1500534623283-312aade485b7', '1454496522488-7a8e488e8606', '1501785888041-af3ef285b470'],
+    default: ['1500534623283-312aade485b7', '1488646953014-85cb44e25828', '1501785888041-af3ef285b470', '1503220317375-aaad61436b1b', '1470770841072-f978cf4d019e'],
   };
   let set = photoSets.default;
   if (/beach|ocean|coast|island|div|shark|boat|water|harbor|lake|river/.test(details)) set = photoSets.water;
@@ -227,8 +227,9 @@ function itineraryImageUrl(day, destination) {
   else if (/safari|wildlife|animal|reserve|national park|zoo/.test(details)) set = photoSets.wildlife;
   else if (/museum|city|urban|nightlife|architecture|culture|gallery|historic|temple|church/.test(details)) set = photoSets.culture;
   else if (/hike|mountain|trail|cable car|adventure|park|walk|trek/.test(details)) set = photoSets.outdoors;
-  const signature = `${day.day || ''}-${day.title || ''}-${(day.places || []).join('')}-${destination || ''}`;
-  const index = [...signature].reduce((total, character) => total + character.charCodeAt(0), 0) % set.length;
+  // Day position deliberately determines the image. This prevents consecutive days
+  // with the same activity type (for example, two cultural days) from reusing a photo.
+  const index = Math.max(0, Number(day.day || 1) - 1) % set.length;
   const photoId = set[index];
   return `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=900&q=80`;
 }
