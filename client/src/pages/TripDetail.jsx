@@ -41,6 +41,12 @@ export default function TripDetail() {
     http.get(`/trips/${tripId}/expenses`).then((response) => setExpenses(response.data)).catch(() => {});
   }, [trip?.status, tripId]);
 
+  useEffect(() => {
+    if (trip?.itineraryGenerationStatus !== 'generating') return undefined;
+    const interval = window.setInterval(() => loadTrip().catch(() => {}), 4000);
+    return () => window.clearInterval(interval);
+  }, [trip?.itineraryGenerationStatus, tripId]);
+
   async function generateItinerary() {
     setGenerating(true);
     setError('');
@@ -65,6 +71,7 @@ export default function TripDetail() {
   }
 
   const isOwner = trip && String(trip.creator?._id || trip.creator) === String(user?.id || user?._id);
+  const itineraryIsGenerating = generating || trip?.itineraryGenerationStatus === 'generating';
 
   async function approveItinerary() {
     setActionBusy(true); setError('');
@@ -169,7 +176,9 @@ export default function TripDetail() {
             {image ? <img className="itinerary-hero-image" src={image} alt={trip.coverImage.alt || `${trip.destination} destination`} /> : <div className="image-fallback itinerary-hero-image">No destination image was available.</div>}
             <h2><Sparkles size={20} /> AI Itinerary</h2>
             <p>{itinerary?.summary || 'Generate a personalized day-by-day itinerary from your trip details.'}</p>
-            <button type="button" className="primary-action" onClick={generateItinerary} disabled={generating}>{generating ? 'Generating with Gemini…' : itinerary ? 'Regenerate Itinerary' : 'Generate Itinerary'}</button>
+            <button type="button" className="primary-action" onClick={generateItinerary} disabled={itineraryIsGenerating}>{itineraryIsGenerating ? 'Generating in background…' : itinerary ? 'Regenerate Itinerary' : 'Generate Itinerary'}</button>
+            {trip.itineraryGenerationStatus === 'generating' && <p className="status-text">Your itinerary is being generated. You can leave this page and return when it is ready.</p>}
+            {trip.itineraryGenerationStatus === 'failed' && <p className="error-text">{trip.itineraryGenerationError || 'Itinerary generation failed. Please try again.'}</p>}
             {itinerary && <div className="itinerary-actions">
               {isOwner && !trip.itineraryApprovedAt && <button type="button" className="secondary-button" onClick={approveItinerary} disabled={actionBusy}>Approve itinerary</button>}
               {!isOwner && !trip.itineraryApprovedAt && <><button type="button" className="secondary-button" onClick={() => voteItinerary('approve')} disabled={actionBusy}>Approve</button><button type="button" className="secondary-button" onClick={() => voteItinerary('request_changes')} disabled={actionBusy}>Request changes</button></>}

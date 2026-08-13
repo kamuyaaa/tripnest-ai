@@ -60,6 +60,56 @@ async function addItineraryDayImages(itinerary, trip) {
   return { ...itinerary, days };
 }
 
+async function generateItineraryInBackground(tripId, actorId) {
+  try {
+    const trip = await Trip.findById(tripId);
+    if (!trip) return;
+
+    const image = await getDestinationImage(`${trip.destination}${trip.country ? ` ${trip.country}` : ''}`);
+    if (image) trip.coverImage = image;
+
+    const generatedItinerary = await generateItinerary({
+      destination: `${trip.destination}${trip.country ? `, ${trip.country}` : ''}`,
+      startDate: trip.startDate.toISOString().slice(0, 10),
+      endDate: trip.endDate.toISOString().slice(0, 10),
+      budget: trip.budget,
+      currency: normalizeCurrency(trip.currency || 'KES'),
+      travelers: trip.groupSize,
+      interests: [trip.preferences?.travelStyle, trip.preferences?.travelerType, ...(trip.preferences?.interests || [])].filter(Boolean),
+    });
+
+    trip.itinerary = await addItineraryDayImages(generatedItinerary, trip);
+    trip.itineraryGeneratedAt = new Date();
+    trip.itineraryApprovedAt = null;
+    trip.itineraryApprovedBy = null;
+    trip.itineraryGenerationStatus = 'completed';
+    trip.itineraryGenerationError = '';
+    await trip.save();
+    await logActivity({ actor: actorId, trip: trip._id, type: 'ai_itinerary_generated', message: `Generated itinerary for ${trip.destination}` });
+    await notifyUsers({
+      recipients: [...joinedMemberIds(trip), actorId],
+      actor: actorId,
+      trip: trip._id,
+      type: 'itinerary_generated',
+      title: 'Your itinerary is ready',
+      message: `${trip.tripName} now has a day-by-day itinerary ready to review.`,
+      metadata: { tripId: String(trip._id) },
+    });
+  } catch (error) {
+    console.error(`Itinerary generation failed for ${tripId}: ${error.message}`);
+    await Trip.findByIdAndUpdate(tripId, { itineraryGenerationStatus: 'failed', itineraryGenerationError: 'Itinerary generation could not be completed. Please try again.' }).catch(() => {});
+    await notifyUsers({
+      recipients: [actorId],
+      actor: actorId,
+      trip: tripId,
+      type: 'itinerary_generation_failed',
+      title: 'Itinerary generation needs another try',
+      message: 'We could not complete your itinerary. Please open the trip and try again.',
+      metadata: { tripId: String(tripId) },
+    });
+  }
+}
+
 export async function createTrip(req, res, next) {
   try {
     const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage, aiEnabled, preferences } = req.body;
@@ -314,31 +364,16 @@ export async function generateTripItinerary(req, res, next) {
       return res.status(404).json({ message: 'Trip not found' });
     }
 
-    const image = await getDestinationImage(`${trip.destination}${trip.country ? ` ${trip.country}` : ''}`);
-    if (image) {
-      trip.coverImage = image;
-      await trip.save();
+    if (trip.itineraryGenerationStatus === 'generating') {
+      return res.status(202).json({ message: 'Itinerary generation is already in progress.', status: 'generating' });
     }
 
-    const generatedItinerary = await generateItinerary({
-      destination: `${trip.destination}${trip.country ? `, ${trip.country}` : ''}`,
-      startDate: trip.startDate.toISOString().slice(0, 10),
-      endDate: trip.endDate.toISOString().slice(0, 10),
-      budget: trip.budget,
-      currency: normalizeCurrency(trip.currency || 'KES'),
-      travelers: trip.groupSize,
-      interests: [trip.preferences?.travelStyle, trip.preferences?.travelerType, ...(trip.preferences?.interests || [])].filter(Boolean),
-    });
-
-    const itinerary = await addItineraryDayImages(generatedItinerary, trip);
-    trip.itinerary = itinerary;
-    trip.itineraryGeneratedAt = new Date();
-    trip.itineraryApprovedAt = null;
-    trip.itineraryApprovedBy = null;
+    trip.itineraryGenerationStatus = 'generating';
+    trip.itineraryGenerationError = '';
     await trip.save();
-    await logActivity({ actor: req.user._id, trip: trip._id, type: 'ai_itinerary_generated', message: `Generated itinerary for ${trip.destination}` });
+    void generateItineraryInBackground(trip._id, req.user._id);
 
-    res.json({ itinerary, image: trip.coverImage, generatedAt: trip.itineraryGeneratedAt });
+    res.status(202).json({ message: 'Itinerary generation has started and will continue if you leave this page.', status: 'generating' });
   } catch (error) {
     next(error);
   }

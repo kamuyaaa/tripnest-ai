@@ -101,6 +101,12 @@ const tripSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    itineraryGenerationStatus: {
+      type: String,
+      enum: ['idle', 'generating', 'completed', 'failed'],
+      default: 'idle',
+    },
+    itineraryGenerationError: { type: String, default: '' },
     itineraryApprovedAt: { type: Date, default: null },
     itineraryApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     startedAt: { type: Date, default: null },
