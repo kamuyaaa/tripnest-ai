@@ -37,6 +37,29 @@ function utcToday() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
+function itineraryImageTheme(day) {
+  const details = `${day?.title || ''} ${(day?.activities || []).join(' ')} ${(day?.places || []).join(' ')}`.toLowerCase();
+  if (/beach|ocean|coast|island|div|shark|boat|water|harbor|lake|river/.test(details)) return 'coastline and water activities';
+  if (/wine|food|restaurant|market|cook|dining|brunch|cafe/.test(details)) return 'local food and culture';
+  if (/safari|wildlife|animal|reserve|national park|zoo/.test(details)) return 'wildlife and nature';
+  if (/museum|city|urban|nightlife|architecture|culture|gallery|historic|temple|church|heritage/.test(details)) return 'cultural heritage and local landmarks';
+  if (/hike|mountain|trail|cable car|adventure|park|walk|trek/.test(details)) return 'nature and outdoor adventure';
+  return 'local travel experience';
+}
+
+async function addItineraryDayImages(itinerary, trip) {
+  if (!Array.isArray(itinerary?.days)) return itinerary;
+
+  const days = await Promise.all(itinerary.days.map(async (day) => {
+    const namedPlace = (day.places || []).find((place) => !/airport|hotel|accommodation/i.test(place)) || trip.destination;
+    const query = `${namedPlace}, ${trip.destination}, ${trip.country} ${itineraryImageTheme(day)}`;
+    const image = await getDestinationImage(query);
+    return { ...day, image };
+  }));
+
+  return { ...itinerary, days };
+}
+
 export async function createTrip(req, res, next) {
   try {
     const { tripName, destination, country, startDate, endDate, budget, currency, groupSize, location, coverImage, aiEnabled, preferences } = req.body;
@@ -297,7 +320,7 @@ export async function generateTripItinerary(req, res, next) {
       await trip.save();
     }
 
-    const itinerary = await generateItinerary({
+    const generatedItinerary = await generateItinerary({
       destination: `${trip.destination}${trip.country ? `, ${trip.country}` : ''}`,
       startDate: trip.startDate.toISOString().slice(0, 10),
       endDate: trip.endDate.toISOString().slice(0, 10),
@@ -307,6 +330,7 @@ export async function generateTripItinerary(req, res, next) {
       interests: [trip.preferences?.travelStyle, trip.preferences?.travelerType, ...(trip.preferences?.interests || [])].filter(Boolean),
     });
 
+    const itinerary = await addItineraryDayImages(generatedItinerary, trip);
     trip.itinerary = itinerary;
     trip.itineraryGeneratedAt = new Date();
     trip.itineraryApprovedAt = null;

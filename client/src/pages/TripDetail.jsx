@@ -207,7 +207,7 @@ function memberName(userId, members) {
 }
 
 function DayItineraryCard({ day, destination }) {
-  const imageUrl = itineraryImageUrl(day, destination);
+  const imageUrl = day.image?.url || itineraryImageUrl(day, destination);
   return <article className="day-itinerary-card"><img src={imageUrl} alt={`${day.title || `Day ${day.day}`} activity`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = itineraryImageUrl({}, destination); }} /><div className="day-number">Day {day.day}</div><div className="day-itinerary-content"><h3>{day.title || `Discover ${destination}`}</h3><p className="day-activities">{day.activities?.join(' · ')}</p><div className="day-details">{day.places?.length > 0 && <p><strong>Places</strong>{day.places.join(', ')}</p>}{day.restaurants?.length > 0 && <p><strong>Food</strong>{day.restaurants.join(', ')}</p>}{day.estimatedDailyBudget && <p><strong>Budget</strong>{day.estimatedDailyBudget}</p>}</div>{day.tips?.length > 0 && <p className="day-tip">{day.tips.join(' ')}</p>}</div></article>;
 }
 
