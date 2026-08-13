@@ -76,8 +76,8 @@ export default function Profile() {
   }
 
   return (
-    <section>
-      <div className="screen-title">
+    <section className="profile-page futuristic-page">
+      <div className="screen-title futuristic-heading">
         <div>
           <h1>My Profile</h1>
           <p>Manage your personal information and travel preferences.</p>
@@ -92,7 +92,7 @@ export default function Profile() {
 
       <form className="profile-grid" onSubmit={handleSubmit}>
         <div className="profile-main">
-          <article className="builder-card">
+          <article className="builder-card profile-surface">
             <h2>Personal Information</h2>
             <div className="profile-info-grid">
               <div className="avatar-editor">
@@ -112,7 +112,7 @@ export default function Profile() {
             </div>
           </article>
 
-          <article className="builder-card">
+          <article className="builder-card profile-surface">
             <h2>About You</h2>
             <label>Bio<textarea name="bio" value={formData.bio || ''} onChange={updateField} /></label>
             <div className="form-row">
@@ -126,7 +126,7 @@ export default function Profile() {
 
         <aside className="profile-side">
           <SidePanel icon={IdCard} title="Passport Information" items={['Passport Number: A12345678', 'Date of Issue: Jan 10, 2023', 'Date of Expiry: Jan 10, 2033']} />
-          <article className="side-card">
+          <article className="side-card profile-surface">
             <h2><Globe2 size={20} /> Preferred Travel Style</h2>
             <div className="chip-grid">{(user?.travelPreferences?.styles || []).length ? user.travelPreferences.styles.map((style) => <span className="choice-chip selected" key={style}>{style}</span>) : <span className="status-text">No styles selected yet.</span>}</div>
           </article>
@@ -154,7 +154,7 @@ export default function Profile() {
 
 function SidePanel({ icon: Icon, title, items }) {
   return (
-    <article className="side-card">
+    <article className="side-card profile-surface">
       <h2><Icon size={20} /> {title}</h2>
       <div className="compact-list">{items.length ? items.map((item) => <span key={item}>{item}</span>) : <span>No preferences selected yet.</span>}</div>
     </article>

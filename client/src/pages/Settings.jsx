@@ -118,13 +118,13 @@ export default function Settings() {
   }
 
   return (
-    <section>
-      <div className="screen-title">
+    <section className="settings-page futuristic-page">
+      <div className="screen-title futuristic-heading">
         <div><h1>{t('settingsTitle', 'Settings')}</h1><p>{t('settingsSubtitle', 'Manage your preferences and customize your TripNest AI experience.')}</p></div>
       </div>
 
       <div className="settings-grid">
-        <div className="settings-list">
+        <div className="settings-list settings-surface">
           <article className="settings-row">
             <Palette size={24} />
             <div><h2>{t('appearance', 'Appearance')}</h2><p>Customize theme, colors, and display preferences.</p></div>
@@ -160,12 +160,12 @@ export default function Settings() {
         </div>
 
         <aside className="settings-side">
-          <article className="side-card">
+          <article className="side-card settings-hero-card">
             <h2>{t('profileTravelSetup', 'Profile & travel setup')}</h2>
             <p>{t('profileTravelCopy', 'Edit your personal details, travel preferences, passport information, documents, and profile photo.')}</p>
             <button className="primary-action" type="button" onClick={() => navigate('/onboarding')}>{t('editProfileSetup', 'Edit profile setup')}</button>
           </article>
-          <form className="side-card" id="security-settings" onSubmit={handlePasswordSubmit}>
+          <form className="side-card settings-surface" id="security-settings" onSubmit={handlePasswordSubmit}>
             <h2><Lock size={20} /> {t('changePassword', 'Change Password')}</h2>
             <label>{t('currentPassword', 'Current Password')}<input name="currentPassword" type="password" value={passwords.currentPassword} onChange={updatePassword} required /></label>
             <label>{t('newPassword', 'New Password')}<input name="newPassword" type="password" value={passwords.newPassword} onChange={updatePassword} required minLength="6" /></label>
@@ -175,7 +175,7 @@ export default function Settings() {
             {error && <p className="error-text">{error}</p>}
           </form>
 
-          <article className="side-card" id="notification-settings">
+          <article className="side-card settings-surface" id="notification-settings">
             <h2><Bell size={20} /> {t('notificationsSettings', 'Notification Preferences')}</h2>
             {Object.entries(toggles).map(([key, enabled]) => (
               <label className="toggle-row" key={key}>
@@ -185,7 +185,7 @@ export default function Settings() {
             ))}
           </article>
 
-          <article className="side-card" id="privacy-settings">
+          <article className="side-card settings-surface" id="privacy-settings">
             <h2><Lock size={20} /> {t('privacy', 'Privacy')}</h2>
             <label>{t('profileVisibility', 'Profile visibility')}<select value={privacy.profileVisibility} onChange={(event) => updatePrivacy('profileVisibility', event.target.value)}><option value="trip_members">{t('tripMembers', 'Trip members')}</option><option value="private">{t('onlyMe', 'Only me')}</option></select></label>
             <label className="toggle-row"><span>{t('shareTripActivity', 'Share trip activity with trip members')}</span><input type="checkbox" checked={privacy.shareTripActivity} onChange={() => updatePrivacy('shareTripActivity', !privacy.shareTripActivity)} /></label>
