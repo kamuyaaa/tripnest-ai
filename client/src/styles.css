@@ -652,6 +652,17 @@ label {
 :root[data-theme="ocean"] .settings-surface, :root[data-theme="lagoon"] .settings-surface, :root[data-theme="jungle"] .settings-surface { background: rgba(255,255,255,.94) !important; }
 :root[data-theme="sunset"] .settings-surface, :root[data-theme="safari"] .settings-surface, :root[data-theme="alpine"] .settings-surface { background: rgba(255,255,255,.95) !important; }
 
+/* This callout sits on a dark gradient in every theme, so keep its content
+   independent of the theme's normal card and button colours. */
+.settings-page .settings-hero-card h2 { color: #fff; }
+.settings-page .settings-hero-card p { color: #e8fffb; }
+.settings-page .settings-hero-card .primary-action {
+  background: #087f8c;
+  color: #fff;
+  text-shadow: none;
+}
+.settings-page .settings-hero-card .primary-action:hover { background: #0aa59f; color: #fff; }
+
 .budget-grid { grid-template-columns: minmax(0, 1fr) 360px; }
 .budget-row { align-items: center; display: grid; gap: 1rem; grid-template-columns: 130px minmax(0, 1fr) 80px; padding: 0.8rem 0; }
 .budget-row div { background: #e7edf5; border-radius: 999px; height: 10px; overflow: hidden; }
