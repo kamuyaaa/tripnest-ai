@@ -17,7 +17,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [databaseTrips, setDatabaseTrips] = useState([]);
   const [analytics, setAnalytics] = useState([]);
-  const [analyticsDays, setAnalyticsDays] = useState(90);
+  const [analyticsDays, setAnalyticsDays] = useState(60);
   const [activity, setActivity] = useState([]);
   const [report, setReport] = useState({ summary: {}, expensesByCategory: [] });
   const [supportReport, setSupportReport] = useState({ title: '', type: 'general', message: '' });

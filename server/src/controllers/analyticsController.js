@@ -11,7 +11,7 @@ function startOfDay(date) {
 export async function dashboardAnalytics(req, res, next) {
   try {
     const requestedDays = Number.parseInt(req.query.days, 10);
-    const days = [30, 60, 90].includes(requestedDays) ? requestedDays : 90;
+    const days = [30, 60, 90].includes(requestedDays) ? requestedDays : 60;
     const since = startOfDay(new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000));
     const tripFilter = { $or: [{ creator: req.user._id }, { 'members.user': req.user._id }] };
 
