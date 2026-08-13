@@ -77,18 +77,11 @@ export default function Profile() {
 
   return (
     <section className="profile-page futuristic-page">
-      <div className="screen-title futuristic-heading">
-        <div>
-          <h1>My Profile</h1>
-          <p>Manage your personal information and travel preferences.</p>
-        </div>
-      </div>
-
-      <div className="tabs-row inline-tabs">
-        {['Personal Info', 'Travel Preferences', 'Passport Info', 'Documents'].map((tab, index) => (
-          <button className={index === 0 ? 'tab active' : 'tab'} type="button" key={tab}>{tab}</button>
-        ))}
-      </div>
+      <header className="profile-overview">
+        <div className="profile-overview-avatar">{formData.profilePicture || user?.profilePicture ? <img src={formData.profilePicture || user?.profilePicture} alt="Profile" /> : <span>{(user?.fullName || 'U').slice(0, 1).toUpperCase()}</span>}</div>
+        <div><span>MY PROFILE</span><h1>{formData.fullName || 'Your profile'}</h1><p>Keep your details and travel preferences up to date.</p></div>
+        <div className="profile-overview-status"><i /> Profile active</div>
+      </header>
 
       <form className="profile-grid" onSubmit={handleSubmit}>
         <div className="profile-main">
