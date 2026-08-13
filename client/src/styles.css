@@ -223,9 +223,12 @@ label {
 
 .dashboard-shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); }
 .sidebar {
+  align-self: start;
   background: #fff;
   border-right: 1px solid #e7edf5;
+  height: 100vh;
   min-height: 100vh;
+  overflow-y: auto;
   padding: 1.6rem 1.5rem;
   position: sticky;
   top: 0;

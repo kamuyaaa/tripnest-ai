@@ -213,12 +213,23 @@ function DayItineraryCard({ day, destination }) {
 
 function itineraryImageUrl(day, destination) {
   const details = `${day.title || ''} ${(day.activities || []).join(' ')} ${(day.places || []).join(' ')} ${destination || ''}`.toLowerCase();
-  let photoId = '1500534623283-312aade485b7';
-  if (/beach|ocean|coast|island|div|shark|boat|water/.test(details)) photoId = '1507525428034-b723cf961d3e';
-  else if (/wine|food|restaurant|market|cook|dining/.test(details)) photoId = '1473973266408-ed4e27abdd47';
-  else if (/safari|wildlife|animal|reserve|national park/.test(details)) photoId = '1535338454770-8be927b5a00b';
-  else if (/museum|city|urban|nightlife|architecture/.test(details)) photoId = '1444723121867-7a241cacace9';
-  else if (/hike|mountain|trail|cable car|adventure/.test(details)) photoId = '1464822759023-fed622ff2c3b';
+  const photoSets = {
+    water: ['1507525428034-b723cf961d3e', '1473116763249-2faaef81ccda', '1502680390469-be75c86b636f'],
+    food: ['1473973266408-ed4e27abdd47', '1515003197210-e0cd71810b5f', '1504674900247-0877df9cc836'],
+    wildlife: ['1535338454770-8be927b5a00b', '1516426122078-c23e76319801', '1549366021-9f761d450615'],
+    culture: ['1444723121867-7a241cacace9', '1549144511-f099e773c147', '1529156069898-49953e39b3ac'],
+    outdoors: ['1464822759023-fed622ff2c3b', '1469474968028-56623f02e42e', '1500534623283-312aade485b7'],
+    default: ['1500534623283-312aade485b7', '1488646953014-85cb44e25828', '1501785888041-af3ef285b470'],
+  };
+  let set = photoSets.default;
+  if (/beach|ocean|coast|island|div|shark|boat|water|harbor|lake|river/.test(details)) set = photoSets.water;
+  else if (/wine|food|restaurant|market|cook|dining|brunch|cafe/.test(details)) set = photoSets.food;
+  else if (/safari|wildlife|animal|reserve|national park|zoo/.test(details)) set = photoSets.wildlife;
+  else if (/museum|city|urban|nightlife|architecture|culture|gallery|historic|temple|church/.test(details)) set = photoSets.culture;
+  else if (/hike|mountain|trail|cable car|adventure|park|walk|trek/.test(details)) set = photoSets.outdoors;
+  const signature = `${day.day || ''}-${day.title || ''}-${(day.places || []).join('')}-${destination || ''}`;
+  const index = [...signature].reduce((total, character) => total + character.charCodeAt(0), 0) % set.length;
+  const photoId = set[index];
   return `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=900&q=80`;
 }
 
